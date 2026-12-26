@@ -73,6 +73,6 @@ export class UsersService {
   }
 
   async removeUserById(userId: Types.ObjectId): Promise<User | undefined> {
-    return await this.userModel.findByIdAndRemove(userId).exec();
+    return await this.userModel.findByIdAndDelete(userId).exec();
   }
 }

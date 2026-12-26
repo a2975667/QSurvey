@@ -73,7 +73,7 @@ export class QvPlusService {
     const questionIdToAdd =
       createdQuestion._id instanceof Types.ObjectId
         ? createdQuestion._id
-        : new Types.ObjectId(createdQuestion._id.toString());
+        : new Types.ObjectId(String(createdQuestion._id));
 
     const updatedQuestions = Array.isArray(survey.questions)
       ? [

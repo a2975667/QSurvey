@@ -3691,7 +3691,7 @@ export class SurveysService {
         await this.usersService.updateUserbyId(uid, updateUserDto);
       }),
     );
-    return await this.surveyModel.findByIdAndRemove(surveyId).exec();
+    return await this.surveyModel.findByIdAndDelete(surveyId).exec();
   }
 }
 type QuestionResultPayload = {
