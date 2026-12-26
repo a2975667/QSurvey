@@ -12,7 +12,9 @@ const createDatabase = () => {
       updateOne: async ({ _id }, { $setOnInsert }, { upsert }) => {
         if (upsert && !collections[name].has(_id.toString())) {
           collections[name].set(_id.toString(), { _id, ...$setOnInsert });
+          return { upsertedCount: 1 };
         }
+        return { upsertedCount: 0 };
       },
     }),
   };
@@ -41,6 +43,16 @@ describe('seedExamples', () => {
     const added = await seedExamples(database.connection);
 
     expect(added).toEqual(EXAMPLE_SURVEYS.map(({ title }) => title));
+    expectAllInstalled(database);
+  });
+
+  it('reports only the winner when two seeders race', async () => {
+    const database = createDatabase();
+    const results = await Promise.all([
+      seedExamples(database.connection),
+      seedExamples(database.connection),
+    ]);
+    expect(results.flat().sort()).toEqual(EXAMPLE_SURVEYS.map(x => x.title).sort());
     expectAllInstalled(database);
   });
 

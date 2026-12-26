@@ -26,13 +26,13 @@ export async function seedExamples(connection: Connection): Promise<string[]> {
       await insertIfMissing(questions, question);
     }
     // The survey goes in last, so rerunning finishes an interrupted run.
-    await insertIfMissing(surveys, {
+    const result = await insertIfMissing(surveys, {
       ...example,
       questions: example.questions.map(({ _id }) => new Types.ObjectId(_id)),
       // Must be stored: the project list query fails on surveys without it.
       collaborators: [],
     });
-    added.push(example.title);
+    if (result.upsertedCount === 1) added.push(example.title);
   }
 
   return added;
