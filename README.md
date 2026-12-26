@@ -118,6 +118,7 @@ Server (NestJS):
 - `npm run start:dev`: run backend with HMR (webpack)
 - `npm run build`: compile TypeScript to `dist`
 - `npm run start:prod`: run compiled server (`node dist/main`)
+- `npm run seed:examples`: add any missing homepage example surveys (run `npm run build` first)
 - `npm run test`, `npm run test:e2e`, `npm run test:cov`, `npm run lint`, `npm run format`
 
 ## Notes

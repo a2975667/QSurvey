@@ -796,9 +796,6 @@ export class SurveysService {
       survey.collaborators,
       false,
     );
-    if (normalizedIds.length === 0) {
-      throw new InternalServerErrorException('Survey has no collaborators; data integrity error');
-    }
 
     const collaborators = await this.buildCollaboratorPayload(
       normalizedIds,
