@@ -1,6 +1,8 @@
 import React from "react";
 import { resolveQvLabels, ResolvedQvLabels } from "../../i18n/qvLabels";
 
+const INSTRUCTION_VIDEO_URL = "https://www.youtube.com/embed/8iBYrB4D89A";
+
 export const Instruction = ({ style, qvLabels }: { style: string; qvLabels?: ResolvedQvLabels }) => {
   const labels = qvLabels || resolveQvLabels();
   // if style is text, return text instructions
@@ -25,7 +27,7 @@ export const Instruction = ({ style, qvLabels }: { style: string; qvLabels?: Res
           <iframe
             width="560"
             height="315"
-            src="https://www.youtube.com/embed/8Y5MlP0u1_U"
+            src={INSTRUCTION_VIDEO_URL}
             title={`Introduction to ${labels.text.quadraticSurvey}`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
@@ -85,7 +87,7 @@ export const Instruction = ({ style, qvLabels }: { style: string; qvLabels?: Res
           <iframe
             width="560"
             height="315"
-            src="https://www.youtube.com/embed/8Y5MlP0u1_U"
+            src={INSTRUCTION_VIDEO_URL}
             title={`Introduction to ${labels.text.quadraticSurvey}`}
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
