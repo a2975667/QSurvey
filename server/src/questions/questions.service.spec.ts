@@ -10,7 +10,7 @@ describe('QuestionsService.removeQuestionById', () => {
     const q3 = new Types.ObjectId();
 
     const questionModel = {
-      findByIdAndRemove: jest.fn().mockReturnValue({
+      findByIdAndDelete: jest.fn().mockReturnValue({
         exec: jest.fn().mockResolvedValue({ _id: q2 }),
       }),
     };
