@@ -30,8 +30,8 @@ Template clone endpoint:
 - Service: `SurveysService.cloneSurveyTemplate(userId, roles, templateId)`
 - Auth: `JwtAuthGuard` + `RolesGuard`
 - Allowed roles: `Admin`, `Designer`
-- Access rule: source survey ID must be allowlisted in
-  `server/src/surveys/survey-template.config.ts`.
+- Access rule: source survey ID must be one of the example surveys in
+  `server/src/examples/example-surveys.ts`.
 - Collaborator rule: cloned template surveys include only the requester as a
   collaborator; source template collaborators are not copied.
 

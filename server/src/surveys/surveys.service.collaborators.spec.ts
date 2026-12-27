@@ -120,6 +120,21 @@ describe('SurveysService collaborator management', () => {
     );
   });
 
+  it('getCollaborators returns an empty list to admins when a survey has none', async () => {
+    coreService.getSurveyById.mockResolvedValueOnce({
+      _id: surveyId,
+      collaborators: [],
+    });
+
+    const result = await service.getCollaborators(
+      requesterId,
+      [Role.Admin],
+      surveyId.toString(),
+    );
+
+    expect(result).toEqual({ collaborators: [] });
+  });
+
   it('getCollaborators throws when survey is missing', async () => {
     coreService.getSurveyById.mockResolvedValueOnce(null);
 

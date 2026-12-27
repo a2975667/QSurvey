@@ -22,6 +22,8 @@ Typical flow:
    - `cd server && npm run start:prod`
 
 Notes:
+- On a new database, run `npm run seed:examples` in `server/` after step 3 to add
+  the example surveys linked from the homepage.
 - `server/build` should **not** be committed to git.
 - In production, the backend serves both API and SPA routes.
 

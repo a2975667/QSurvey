@@ -73,6 +73,17 @@ Notes:
 - There is **no CRA proxy** configured; local dev uses the explicit backend origin.
 - Use `REACT_APP_API_PREFIX` only if you need a non-default backend URL.
 
+Homepage Examples
+-----------------
+The homepage links to three example surveys, defined in
+`server/src/examples/example-surveys.ts`. Add them to your database before
+starting the backend:
+- `cd server && npm run build && npm run seed:examples`
+
+The script only adds examples that are missing; it never changes existing ones.
+They have no collaborators, so only admins can open them in the editor. To use a
+different database, set `MONGO_URI` when running it.
+
 Run in Development
 ------------------
 Backend (NestJS):
