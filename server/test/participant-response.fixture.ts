@@ -11,7 +11,7 @@ const equal = (a: unknown, b: unknown) =>
 // Execute the service's read/conditional-write predicates against synthetic documents.
 // Record snapshots on read so concurrent mutations cannot modify previously read arrays.
 function collection() {
-  const rows = new Map<string, any>();
+  const rows = new Map<unknown, any>();
   function matches(row: any, filter: any) {
     return Object.entries(filter).every(([key, expression]: [string, any]) => {
       if (key === '$or')

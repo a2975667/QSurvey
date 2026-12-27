@@ -1656,6 +1656,13 @@ export class SurveysService {
     };
   }
 
+  // Driver types reject $push and $pullAll on an untyped collection.
+  private typedSurveyCollection() {
+    return this.surveyModel.db.collection<{ questions: unknown[] }>(
+      this.surveyModel.collection.name,
+    );
+  }
+
   async authorizeSurveyQuestion(
     userId: Types.ObjectId,
     surveyId: Types.ObjectId,
@@ -1729,7 +1736,7 @@ export class SurveysService {
                 },
               };
         awaitingAcknowledgement = true;
-        const result = await this.surveyModel.collection.updateOne(
+        const result = await this.typedSurveyCollection().updateOne(
           filter,
           update,
         );
@@ -1762,9 +1769,7 @@ export class SurveysService {
     const id = normalizeQuestionId(questionId);
     const membership = this.questionReferenceFilter(id);
     const scope = { ...access, ...membership };
-    const surveys = this.surveyModel.db.collection<{ questions: unknown[] }>(
-      this.surveyModel.collection.name,
-    );
+    const surveys = this.typedSurveyCollection();
     const survey = await surveys.findOne(scope, {
       projection: { questions: 1 },
       collation: OBJECT_ID_COLLATION,
@@ -3782,7 +3787,7 @@ export class SurveysService {
         await this.usersService.updateUserbyId(uid, updateUserDto);
       }),
     );
-    return await this.surveyModel.findByIdAndRemove(surveyId).exec();
+    return await this.surveyModel.findByIdAndDelete(surveyId).exec();
   }
 }
 type QuestionResultPayload = {
