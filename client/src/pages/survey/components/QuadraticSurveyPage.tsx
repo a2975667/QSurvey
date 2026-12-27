@@ -9,7 +9,7 @@ import { setUKey } from "../../../features/metadataSlice";
 import WelcomeView from "./WelcomeView";
 import OrganizeView from "./OrganizeView";
 import VotingView from "./VotingView";
-import SelectionView from "./SelectionView";
+import SelectionView, { isRequired } from "./SelectionView";
 import QsNavBar from "../../../components/QsNavBar";
 import {
   selectActiveQvQuestionId,
@@ -31,8 +31,10 @@ import {
   qvCalibratePositions,
   qvPlusSetFollowupAnswer,
   qvPlusStartNextRound,
+  qvPlusRestorePreviousRoundSnapshot,
 } from "../../../features/unifiedResponsesSlice";
 import { submitQvQuestion, SubmitQvQuestionResult } from "../../../components/QsNavBar/submission";
+import ConfirmationPopup from "../../../components/ConfirmationPopup/ConfirmationPopup";
 import { debugLog } from "../../../utils/debugLog";
 import { resolveQvLabels, ResolvedQvLabels } from "../../../i18n/qvLabels";
 
@@ -367,6 +369,17 @@ const QuadraticSurveyPage: React.FC<QuadraticSurveyPageProps> = ({
   const canReturnToRoundOrganize =
     isQvPlusQuestion && activeRoundIndex > 0 && ORGANIZE_PER_ROUND;
 
+  // Round 2+ vote stage: the respondent can restore this round's live votes and
+  // grouping back to the previous round's frozen snapshot (the state carried into
+  // this round). Only offered when that snapshot actually exists.
+  const previousRoundId =
+    isQvPlusQuestion && qvPlusSetting && activeRoundIndex > 0
+      ? qvPlusSetting.rounds[activeRoundIndex - 1].roundId
+      : undefined;
+  const canRestorePreviousRound = Boolean(
+    previousRoundId && qvPlusUnified?.rounds[previousRoundId]?.voteSnapshot,
+  );
+
   // Round 1 / regular QV keeps the cross-question "Previous Question" label; the
   // round 2+ intra-round case leaves it undefined so QsNavBar falls back to its
   // "← Organization" label.
@@ -393,11 +406,25 @@ const QuadraticSurveyPage: React.FC<QuadraticSurveyPageProps> = ({
 
   const [showConfirmation, setShowConfirmation] = useState(false);
 
+  // Selection stage: only reveal the "answer every option" hint after the
+  // respondent actually tries to proceed while incomplete (mirrors the organize
+  // stage's nudge), rather than nagging from the moment they arrive.
+  const [showSelectionHint, setShowSelectionHint] = useState(false);
+  // Confirmation gate for the "restore previous round" button, so an accidental
+  // click can't silently overwrite this round's adjustments.
+  const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
+
   useEffect(() => {
     if (!questionId) return;
     setCurrentView(style === "text" ? "vote" : moduleShowInstructions ? "welcome" : "organize");
     setShowConfirmation(false);
   }, [questionId, style, moduleShowInstructions]);
+
+  // Clear the selection hint whenever the respondent moves to a different stage
+  // or round, so a fresh selection page always starts without the red message.
+  useEffect(() => {
+    setShowSelectionHint(false);
+  }, [currentView, activeRoundId]);
 
   // Scroll back to the top whenever the QV/QVPlus internal page changes — the
   // stage view (welcome/organize/vote/selection) or the active question.
@@ -570,6 +597,38 @@ const QuadraticSurveyPage: React.FC<QuadraticSurveyPageProps> = ({
     dispatch(qvPlusSetFollowupAnswer({ questionId, roundId, optionId, followupId, choiceId }));
   };
 
+  // The option IDs this round's selection page actually renders — mirrors
+  // SelectionView's filteredPositions (walk positionsByGroup, keep options that
+  // pass requiredVoteFilter) so the gate below covers the exact same set the
+  // respondent sees, no more and no less.
+  const selectionRequiredOptionIds = useMemo(() => {
+    if (!isQvPlusQuestion || !qvPlusUnified || !activeRound) return [] as string[];
+    const ids: string[] = [];
+    Object.values(qvPlusUnified.positionsByGroup).forEach((group) =>
+      group.forEach((optionId) => {
+        const opt = qvPlusUnified.options[optionId];
+        if (opt && isRequired(opt.votes, activeRound.requiredVoteFilter)) ids.push(optionId);
+      }),
+    );
+    return ids;
+  }, [isQvPlusQuestion, qvPlusUnified, activeRound]);
+
+  // Whether every shown option has answered every followup for the active round.
+  // Rounds with no followups, or whose filter leaves no options, are trivially
+  // complete — so the gate can never soft-lock a respondent with nothing to answer.
+  const isSelectionComplete = useMemo(() => {
+    if (!isQvPlusQuestion || !qvPlusUnified || !activeRound || !activeRoundId) return true;
+    const followups = activeRound.followupQuestions ?? [];
+    if (followups.length === 0) return true;
+    const answers = qvPlusUnified.rounds[activeRoundId]?.followupAnswers ?? {};
+    return selectionRequiredOptionIds.every((optionId) =>
+      followups.every((f) => {
+        const choice = answers[optionId]?.[f.followupId];
+        return typeof choice === "string" && choice.length > 0;
+      }),
+    );
+  }, [isQvPlusQuestion, qvPlusUnified, activeRound, activeRoundId, selectionRequiredOptionIds]);
+
   // QVPlus: handle the primary action on the selection page.
   // Behavior:
   //   - Not the last round → snapshot current votes + advance to next round's vote stage.
@@ -577,6 +636,12 @@ const QuadraticSurveyPage: React.FC<QuadraticSurveyPageProps> = ({
   //     to the backend, then mark the question completed so the parent can route.
   const handleSelectionPrimaryAction = async () => {
     if (!questionId || !qvPlusUnified || !qvPlusSetting || !activeRoundId) return;
+    // Hard block: if any shown option still has an unanswered followup, reveal the
+    // hint (like the organize nudge) and stop here — never advance, never submit.
+    if (!isSelectionComplete) {
+      setShowSelectionHint(true);
+      return;
+    }
 
     if (isLastRound) {
       // Submit BEFORE markQvQuestionCompleted so the backend sees the answer first;
@@ -641,6 +706,21 @@ const QuadraticSurveyPage: React.FC<QuadraticSurveyPageProps> = ({
   // so the respondent can tweak their votes for this round.
   const handleSelectionBack = () => {
     setCurrentView("vote");
+  };
+
+  // QVPlus round 2+ vote stage: restore this round's votes/grouping to the
+  // previous round's snapshot. Gated behind a confirmation popup.
+  const handleRestorePreviousRoundClick = () => {
+    setShowRestoreConfirm(true);
+  };
+
+  const handleRestorePreviousRoundConfirm = () => {
+    if (questionId && previousRoundId) {
+      dispatch(
+        qvPlusRestorePreviousRoundSnapshot({ questionId, roundId: previousRoundId }),
+      );
+    }
+    setShowRestoreConfirm(false);
   };
 
   /**
@@ -774,6 +854,9 @@ const QuadraticSurveyPage: React.FC<QuadraticSurveyPageProps> = ({
             qvLabels={resolvedQvLabels}
             restrictVoteByCategory={RESTRICT_VOTE_BY_CATEGORY && isQvPlusQuestion}
             markOverBudgetVotes={MARK_OVER_BUDGET_VOTES && isQvPlusQuestion}
+            onRestorePreviousRound={
+              canRestorePreviousRound ? handleRestorePreviousRoundClick : undefined
+            }
           />
         )}
 
@@ -800,6 +883,16 @@ const QuadraticSurveyPage: React.FC<QuadraticSurveyPageProps> = ({
         )}
       </div>
 
+      <ConfirmationPopup
+        isOpen={showRestoreConfirm}
+        onConfirm={handleRestorePreviousRoundConfirm}
+        onCancel={() => setShowRestoreConfirm(false)}
+        confirmLabel={resolvedQvLabels.text.dialogConfirm}
+        cancelLabel={resolvedQvLabels.text.dialogCancel}
+      >
+        {resolvedQvLabels.text.restorePreviousRoundConfirm}
+      </ConfirmationPopup>
+
       {/* Spacer div to prevent content from being hidden behind the navbar */}
       <div style={{ height: "100px" }}></div>
 
@@ -815,6 +908,7 @@ const QuadraticSurveyPage: React.FC<QuadraticSurveyPageProps> = ({
         voteCtaMode={votePrimaryMode}
         voteCtaLabel={votePrimaryLabel}
         selectionCtaLabel={selectionPrimaryLabel}
+        showSelectionHint={showSelectionHint}
         voteBackLabel={voteBackLabel}
         organizeBackLabel={organizeBackLabel}
         onNextClick={

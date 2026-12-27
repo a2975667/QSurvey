@@ -1887,7 +1887,7 @@ export class UserResponseService {
   }
 
   async _removeQuestionResponseById(questionResponseId: Types.ObjectId) {
-    return this.questionResponseModel.findByIdAndRemove(questionResponseId);
+    return this.questionResponseModel.findByIdAndDelete(questionResponseId);
   }
 
   async _setQuestionResponseToComplete(questionResponseId: Types.ObjectId) {

@@ -88,7 +88,7 @@ export class QvService {
     // Here's the key - make sure we're adding the proper ObjectId, not its string representation
     const questionIdToAdd = createdQuestion._id instanceof Types.ObjectId 
         ? createdQuestion._id 
-        : new Types.ObjectId(createdQuestion._id.toString());
+        : new Types.ObjectId(String(createdQuestion._id));
     
     // TODO: HIGH PRIORITY - Revisit this ID conversion logic after the demo
     // Make a new array with proper ObjectIds

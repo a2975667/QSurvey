@@ -14,12 +14,17 @@ export interface QvStaticLabels {
   votingNext: string;
   nextQuestion: string;
   qvPlusNextStep: string;
+  restorePreviousRound: string;
+  restorePreviousRoundConfirm: string;
+  dialogConfirm: string;
+  dialogCancel: string;
   followupPlaceholder: string;
   submit: string;
   submitting: string;
   remainingCredits: string;
   creditNotSufficient: string;
   unorganizedOptions: string;
+  requireAllSelectionsHint: string;
   duplicateSubmitted: string;
   submitNewResponse: string;
   closeSurvey: string;
@@ -98,12 +103,18 @@ export const RESPONDENT_STATIC_LABELS_BY_LOCALE: Record<SurveyLocale, QvStaticLa
     votingNext: 'Voting →',
     nextQuestion: 'Next Question →',
     qvPlusNextStep: 'Next →',
+    restorePreviousRound: '↩ Restore previous round',
+    restorePreviousRoundConfirm:
+      "This will replace your current votes and grouping with the previous round's result. Are you sure you want to continue?",
+    dialogConfirm: 'Confirm',
+    dialogCancel: 'Cancel',
     followupPlaceholder: 'Select...',
     submit: 'Submit',
     submitting: 'Submitting...',
     remainingCredits: 'Remaining Credits',
     creditNotSufficient: 'Credit not sufficient',
     unorganizedOptions: 'There are still unorganized options',
+    requireAllSelectionsHint: 'Please answer every option before continuing',
     duplicateSubmitted: 'It seems like you have submitted the survey somewhere else',
     submitNewResponse: 'Submit new response to the survey',
     closeSurvey: 'Close this survey',
@@ -185,12 +196,17 @@ export const RESPONDENT_STATIC_LABELS_BY_LOCALE: Record<SurveyLocale, QvStaticLa
     votingNext: '前往投票 →',
     nextQuestion: '下一題 →',
     qvPlusNextStep: '下一步 →',
+    restorePreviousRound: '↩ 回溯上一輪結果',
+    restorePreviousRoundConfirm: '這會用上一輪的結果覆蓋你目前的投票與分類，確定要繼續嗎？',
+    dialogConfirm: '確定',
+    dialogCancel: '取消',
     followupPlaceholder: '請選擇',
     submit: '送出',
     submitting: '送出中...',
     remainingCredits: '剩餘點數',
     creditNotSufficient: '點數不足',
     unorganizedOptions: '仍有尚未分類的選項',
+    requireAllSelectionsHint: '請先完成所有選項的作答才能繼續',
     duplicateSubmitted: '你似乎已經在其他地方送出這份問卷',
     submitNewResponse: '重新填寫一份回覆',
     closeSurvey: '關閉問卷',
