@@ -1,6 +1,5 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { API_PREFIX } from "../config";
-import moment from "moment";
 import { IBackendSurvey } from "../types/backendTypes";
 
 // fetch call duplicated in three slices due to api returning all data in one call
@@ -9,6 +8,12 @@ export const fetchMetaData = createAsyncThunk<IBackendSurvey, string>(
   async (surveyKey: string) => {
     const response = await fetch(API_PREFIX + "/surveys/" + surveyKey);
     const data = (await response.json()) as IBackendSurvey;
+    if (!response.ok) {
+      throw new Error((data as any)?.message || "Failed to fetch survey metadata");
+    }
+    if (!data?._id || !data?.settings) {
+      throw new Error("Invalid survey metadata response");
+    }
     return data;
   }
 );
@@ -23,7 +28,11 @@ interface IMetadataState {
   endTime?: number;
   sKey?: string;
   uKey?: string;
+  respondentsCanViewResults?: boolean;
+  locale?: 'en-US' | 'zh-TW';
 }
+
+const nowUnix = () => Math.floor(Date.now() / 1000);
 
 const initialState: IMetadataState = {
   isAvailable: false,
@@ -31,9 +40,10 @@ const initialState: IMetadataState = {
   uuid: "",
   resumeUuid: undefined,
   surveyId: "",
-  startTime: moment().unix(),
+  startTime: nowUnix(),
   sKey: undefined,
-  uKey: undefined
+  uKey: undefined,
+  respondentsCanViewResults: undefined
 };
 
 const metadataSlice = createSlice({
@@ -44,7 +54,10 @@ const metadataSlice = createSlice({
       const survey: IBackendSurvey = action.payload;
       state.isAvailable = survey?.settings?.isAvailable ?? false;
       state.surveyId = survey?._id || '';
-      state.startTime = moment().unix();
+      state.respondentsCanViewResults =
+        survey?.settings?.respondentsCanViewResults !== false;
+      state.locale = survey?.settings?.locale || 'en-US';
+      state.startTime = nowUnix();
       state.loaded = true;
 
       if (survey?.settings?.hasSKey && survey?.settings?.sKeyValue) {
@@ -68,7 +81,10 @@ const metadataSlice = createSlice({
         // Add null check to handle case where settings might be undefined
         state.isAvailable = action.payload?.settings?.isAvailable ?? false;
         state.surveyId = action.payload?._id || "";
-        state.startTime = moment().unix();
+        state.respondentsCanViewResults =
+          action.payload?.settings?.respondentsCanViewResults !== false;
+        state.locale = action.payload?.settings?.locale || 'en-US';
+        state.startTime = nowUnix();
         state.loaded = true;
         
         // Store survey key if present
@@ -81,9 +97,13 @@ const metadataSlice = createSlice({
       })
       .addCase(fetchMetaData.rejected, (state, action) => {
         state.loaded = false;
+        state.respondentsCanViewResults = undefined;
+        state.locale = undefined;
       })
       .addCase(fetchMetaData.pending, (state, action) => {
         state.loaded = false;
+        state.respondentsCanViewResults = undefined;
+        state.locale = undefined;
       });
   },
 });

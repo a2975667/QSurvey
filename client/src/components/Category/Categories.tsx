@@ -1,7 +1,8 @@
-import { DragDropContext, DragUpdate, Droppable, DropResult } from "react-beautiful-dnd";
+import { DragDropContext, DragUpdate, Droppable, DropResult } from "@hello-pangea/dnd";
 import React, { useState } from "react";
 import styled from "@emotion/styled";
 import { IQsOption } from "../../types/coreTypes";
+import { IBackendQVPlusFollowup } from "../../types/backendTypes";
 import { CustomButton } from '../Button/Button';
 import DraggableItem from "../DraggableItem";
 import { CategoryColumn } from "./CategoryColumn";
@@ -11,6 +12,8 @@ import {
   qvRegroupAndOrder,
   qvCalibratePositions,
 } from "../../features/unifiedResponsesSlice";
+import { debugLog } from "../../utils/debugLog";
+import { ResolvedQvLabels } from "../../i18n/qvLabels";
 import './Category.css'
 
 const grid = 8;
@@ -39,6 +42,14 @@ export interface CategoryProps {
   currCost?: number;
   style?: string;
   inputType?: "wheel" | "dropdown";
+  qvLabels?: ResolvedQvLabels;
+  restrictVoteByCategory?: boolean;
+  markOverBudgetVotes?: boolean;
+  // QVPlus selection stage (view === "selection") only — threaded down to each
+  // DraggableItem. Optional: vote/organize views never set these.
+  followupQuestions?: IBackendQVPlusFollowup[];
+  followupAnswersByOption?: { [optionId: string]: { [followupId: string]: string | null } };
+  onSetFollowupAnswer?: (optionId: string, followupId: string, choiceId: string) => void;
 }
 
 export function Category(props: CategoryProps) {
@@ -180,7 +191,7 @@ export function Category(props: CategoryProps) {
       props.optionPosition[result.destination.droppableId];
     const destinationIndex = result.destination.index;
 
-    console.log(
+    debugLog(
       {optionId: result.draggableId,
       originalCategory: category,
       newCategory: result.destination.droppableId,
@@ -316,6 +327,7 @@ export function Category(props: CategoryProps) {
                 inputType={props.inputType}
                 onReorderCategory={reorderCategoryOptions}
                 onUpdateGroup={handleUpdateGroup}
+                qvLabels={props.qvLabels}
               />
             )}
           </div>
@@ -337,6 +349,7 @@ export function Category(props: CategoryProps) {
                 inputType={props.inputType}
                 onReorderCategory={reorderCategoryOptions}
                 onUpdateGroup={handleUpdateGroup}
+                qvLabels={props.qvLabels}
               />
             </div>
           )}
@@ -368,6 +381,7 @@ export function Category(props: CategoryProps) {
                     onClick={() => handleBinClick(index)}
                     onReorderCategory={reorderCategoryOptions}
                     onUpdateGroup={handleUpdateGroup}
+                    qvLabels={props.qvLabels}
                   />
                 ))}
               </div>
@@ -397,6 +411,12 @@ export function Category(props: CategoryProps) {
             inputType={props.inputType}
             onReorderCategory={reorderCategoryOptions}
             onUpdateGroup={handleUpdateGroup}
+            qvLabels={props.qvLabels}
+            restrictVoteByCategory={props.restrictVoteByCategory}
+            markOverBudgetVotes={props.markOverBudgetVotes}
+            followupQuestions={props.followupQuestions}
+            followupAnswersByOption={props.followupAnswersByOption}
+            onSetFollowupAnswer={props.onSetFollowupAnswer}
           />
         ))}
       </DragDropContext>

@@ -13,13 +13,14 @@ import { Question, QuestionDocument } from 'src/schemas/question.schema';
 import { RemoveQuestionResponseDto } from './dto/removeQuestionResponse.dto';
 import { SurveyDocument } from 'src/schemas/survey.schema';
 import { UpdateQuestionResponseDto } from './dto/updateQuestionResponse.dto';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import {
   SurveyResponse,
   SurveyResponseDocument,
 } from './../schemas/surveyResponse.schema';
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   UnauthorizedException,
@@ -46,6 +47,40 @@ type NavigatorSnapshot = {
   activeQuestionId?: string;
   completed?: string[];
 };
+
+type CompletedParticipantResultsContext = {
+  surveyResponse: SurveyResponseDocument;
+  survey: any;
+  questionResponses: QuestionResponseDocument[];
+  answeredQuestionIds: Set<string>;
+  sKey?: string;
+  uKey?: string;
+};
+
+type CompletedParticipantResultsContextMessages = {
+  responseNotFound: string;
+  responseIncomplete: string;
+  surveyNotFound: string;
+};
+
+const DEFAULT_COMPLETED_RESULTS_CONTEXT_MESSAGES: CompletedParticipantResultsContextMessages =
+  {
+    responseNotFound: 'Survey response not found [URS0550]',
+    responseIncomplete: 'Survey response is not marked complete yet [URS0551]',
+    surveyNotFound: 'Survey not found [URS0552]',
+  };
+
+// Supported participant result types. Keep in sync with
+// isParticipantResultsSupportedQuestionType in client/src/utils/questionType.ts.
+// 'qs' and 'quadratic' are QV variants treated the same as 'qv'.
+const PARTICIPANT_RESULTS_SUPPORTED_TYPES = new Set([
+  'qv',
+  'qs',
+  'quadratic',
+  'likert',
+  'selection',
+  'approval',
+]);
 
 @Injectable()
 export class UserResponseService {
@@ -91,13 +126,15 @@ export class UserResponseService {
       );
     }
 
-    const questionResponses = await this.coreService.getQuestionResponsesByManyIds(
-      surveyResponse.questionResponses,
-    );
-    surveyResponse.questionResponses = this.coreLogicService.mergeIdListWithDocList(
-      surveyResponse.questionResponses,
-      questionResponses,
-    );
+    const questionResponses =
+      await this.coreService.getQuestionResponsesByManyIds(
+        surveyResponse.questionResponses,
+      );
+    surveyResponse.questionResponses =
+      this.coreLogicService.mergeIdListWithDocList(
+        surveyResponse.questionResponses,
+        questionResponses,
+      );
 
     return surveyResponse;
   }
@@ -105,40 +142,19 @@ export class UserResponseService {
   async getCompletedSurveyResponseSnapshot(
     request: GetCompletedSurveyResponseQueryDto & { uuid: string },
   ) {
-    const surveyResponse = await this.coreService.getSurveyResponseByUUID(
-      request.uuid,
-    );
-    if (!surveyResponse) {
-      throw new BadRequestException('Survey response not found [URS0501]');
-    }
-
-    this._ensureSurveyAssociation(surveyResponse, request.surveyId);
-
-    if (surveyResponse.status !== 'Complete') {
-      throw new BadRequestException(
-        'Survey response is not marked complete yet [URS0505]',
+    const { surveyResponse, questionResponses } =
+      await this._resolveCompletedParticipantResultsContext(
+        request.uuid,
+        request.surveyId,
+        {
+          responseNotFound: 'Survey response not found [URS0501]',
+          responseIncomplete:
+            'Survey response is not marked complete yet [URS0505]',
+          surveyNotFound: 'Survey not found [URS0510]',
+        },
       );
-    }
 
-    const surveyObjectId = new Types.ObjectId(request.surveyId);
-    const survey = await this.coreService.getSurveyById(surveyObjectId);
-    if (!survey) {
-      throw new BadRequestException('Survey not found [URS0510]');
-    }
-
-    this.coreLogicService.validateSurveySKey(survey, request.sKey);
-    if (survey.settings.hasUKey || request.uKey) {
-      this.coreLogicService.validateSurveyResponseUKey(
-        surveyResponse,
-        request.uKey,
-      );
-    }
-
-    const questionResponses = await this.coreService.getQuestionResponsesByManyIds(
-      surveyResponse.questionResponses,
-    );
-
-    const serializedQuestionResponses = questionResponses.map((qr) => {
+    const serializedQuestionResponses = (questionResponses ?? []).map((qr) => {
       const doc = qr.toObject ? qr.toObject() : (qr as any);
       return {
         _id: doc._id?.toString?.() ?? '',
@@ -167,37 +183,95 @@ export class UserResponseService {
     };
   }
 
+  async getCompletedSurveyResultsQuestions(
+    request: GetCompletedSurveyResponseQueryDto & { uuid: string },
+  ) {
+    const context = await this._resolveCompletedParticipantResultsContext(
+      request.uuid,
+      request.surveyId,
+    );
+    const surveyQuestionIds = Array.isArray(context.survey?.questions)
+      ? context.survey.questions
+      : [];
+    const questionDocs =
+      (await this.coreService.getQuestionsByManyIds(surveyQuestionIds)) ?? [];
+    const questionById = new Map<string, any>();
+    questionDocs.forEach((question: any) => {
+      const id = question?._id?.toString?.();
+      if (id) {
+        questionById.set(id, question);
+      }
+    });
+
+    const questions = surveyQuestionIds
+      .map((rawId: any, index: number) => {
+        const id = rawId?._id?.toString?.() ?? rawId?.toString?.();
+        if (!id || !context.answeredQuestionIds.has(id)) {
+          return null;
+        }
+        const question = questionById.get(id) ?? rawId;
+        if (!this._isParticipantQuestionResultsEnabled(question)) {
+          return null;
+        }
+        const doc = question?.toObject ? question.toObject() : question;
+        const type = detectQuestionType(doc, 'unknown');
+        const options = Array.isArray(doc?.options)
+          ? doc.options
+              .map((option: any) => {
+                const optionId =
+                  typeof option?.optionId === 'string'
+                    ? option.optionId
+                    : undefined;
+                if (!optionId) {
+                  return null;
+                }
+                return {
+                  optionId,
+                  optionName:
+                    typeof option?.optionName === 'string'
+                      ? option.optionName
+                      : optionId,
+                };
+              })
+              .filter(Boolean)
+          : undefined;
+        const totalCredits =
+          typeof doc?.totalCredits === 'number'
+            ? doc.totalCredits
+            : typeof doc?.setting?.totalCredits === 'number'
+              ? doc.setting.totalCredits
+              : undefined;
+        return {
+          questionId: id,
+          label: doc?.question ?? id,
+          type,
+          position:
+            typeof doc?.position === 'number' ? doc.position : index,
+          ...(doc?.setting?.labelOverrides
+            ? { setting: { labelOverrides: doc.setting.labelOverrides } }
+            : {}),
+          ...(options && options.length > 0 ? { options } : {}),
+          ...(typeof totalCredits === 'number' ? { totalCredits } : {}),
+        };
+      })
+      .filter(Boolean);
+
+    return { questions };
+  }
+
   async getCompletedSurveyAggregates(
     request: GetCompletedSurveyResultsQueryDto & { uuid: string },
   ) {
-    const surveyResponse = await this.coreService.getSurveyResponseByUUID(
+    const context = await this._resolveCompletedParticipantResultsContext(
       request.uuid,
+      request.surveyId,
     );
-    if (!surveyResponse) {
-      throw new BadRequestException('Survey response not found [URS0550]');
-    }
 
-    this._ensureSurveyAssociation(surveyResponse, request.surveyId);
-
-    if (surveyResponse.status !== 'Complete') {
-      throw new BadRequestException(
-        'Survey response is not marked complete yet [URS0551]',
-      );
-    }
-
-    const surveyObjectId = new Types.ObjectId(request.surveyId);
-    const survey = await this.coreService.getSurveyById(surveyObjectId);
-    if (!survey) {
-      throw new BadRequestException('Survey not found [URS0552]');
-    }
-
-    this.coreLogicService.validateSurveySKey(survey, request.sKey);
-    if (survey.settings.hasUKey || request.uKey) {
-      this.coreLogicService.validateSurveyResponseUKey(
-        surveyResponse,
-        request.uKey,
-      );
-    }
+    await this._validateParticipantQuestionResultsEnabled(
+      context.survey,
+      request.questionId,
+      context.answeredQuestionIds,
+    );
 
     const query: SurveyResultsQueryDto = {
       questionId: request.questionId,
@@ -211,6 +285,7 @@ export class UserResponseService {
       [Role.Admin],
       request.surveyId,
       query,
+      { sKey: context.sKey },
     );
   }
 
@@ -231,7 +306,7 @@ export class UserResponseService {
     );
     if (shouldSkip) {
       const newSurveyResponse = new this.surveyResponseModel({
-        uuid: uuidv4(),
+        uuid: randomUUID(),
         surveyId: createQuestionResponseDto.surveyId,
         uKey: createQuestionResponseDto.uKey,
         sKey: createQuestionResponseDto.sKey,
@@ -254,8 +329,11 @@ export class UserResponseService {
     const filteredResponseContent =
       await this._filterSelectionSelectionsForQuestion(
         await this._filterApprovalSelectionsForQuestion(
-          await this._filterQvVotesForQuestion(
-            normalizedResponseContent,
+          await this._filterQvPlusFollowupsForQuestion(
+            await this._filterQvVotesForQuestion(
+              normalizedResponseContent,
+              createQuestionResponseDto.questionId,
+            ),
             createQuestionResponseDto.questionId,
           ),
           createQuestionResponseDto.questionId,
@@ -275,7 +353,7 @@ export class UserResponseService {
     }).save();
 
     const newSurveyResponse = new this.surveyResponseModel({
-      uuid: uuidv4(),
+      uuid: randomUUID(),
       surveyId: createQuestionResponseDto.surveyId,
       uKey: createQuestionResponseDto.uKey,
       sKey: createQuestionResponseDto.sKey,
@@ -341,8 +419,11 @@ export class UserResponseService {
     const filteredResponseContent =
       await this._filterSelectionSelectionsForQuestion(
         await this._filterApprovalSelectionsForQuestion(
-          await this._filterQvVotesForQuestion(
-            normalizedResponseContent,
+          await this._filterQvPlusFollowupsForQuestion(
+            await this._filterQvVotesForQuestion(
+              normalizedResponseContent,
+              createQuestionResponseDto.questionId,
+            ),
             createQuestionResponseDto.questionId,
           ),
           createQuestionResponseDto.questionId,
@@ -378,11 +459,12 @@ export class UserResponseService {
       responseContent: filteredResponseContent,
     }).save();
 
-    const updatedSurveyResponse = await this._pushQuestionResponseIntoSurveyResponse(
-      newQuestionResponse._id,
-      createQuestionResponseDto.surveyResponseId,
-      navigatorSnapshot,
-    );
+    const updatedSurveyResponse =
+      await this._pushQuestionResponseIntoSurveyResponse(
+        newQuestionResponse._id,
+        createQuestionResponseDto.surveyResponseId,
+        navigatorSnapshot,
+      );
 
     return {
       surveyResponse: updatedSurveyResponse,
@@ -402,7 +484,9 @@ export class UserResponseService {
 
     let surveyResponse = null as SurveyResponseDocument | null;
     const textBlockIds = await this._getTextBlockQuestionIds(
-      createBatchQuestionResponsesDto.responses.map((response) => response.questionId),
+      createBatchQuestionResponsesDto.responses.map(
+        (response) => response.questionId,
+      ),
     );
 
     if (createBatchQuestionResponsesDto.uuid) {
@@ -442,7 +526,7 @@ export class UserResponseService {
       );
 
       surveyResponse = await new this.surveyResponseModel({
-        uuid: uuidv4(),
+        uuid: randomUUID(),
         surveyId: createBatchQuestionResponsesDto.surveyId,
         uKey: createBatchQuestionResponsesDto.uKey,
         sKey: createBatchQuestionResponsesDto.sKey,
@@ -459,7 +543,8 @@ export class UserResponseService {
     let latestNavigatorSnapshot: NavigatorSnapshot | undefined;
 
     for (const response of createBatchQuestionResponsesDto.responses) {
-      const responseQuestionId = response.questionId?.toString?.() ?? String(response.questionId);
+      const responseQuestionId =
+        response.questionId?.toString?.() ?? String(response.questionId);
       if (textBlockIds.has(responseQuestionId)) {
         continue;
       }
@@ -468,8 +553,11 @@ export class UserResponseService {
       );
       const filteredContent = await this._filterSelectionSelectionsForQuestion(
         await this._filterApprovalSelectionsForQuestion(
-          await this._filterQvVotesForQuestion(
-            normalizedContent,
+          await this._filterQvPlusFollowupsForQuestion(
+            await this._filterQvVotesForQuestion(
+              normalizedContent,
+              response.questionId,
+            ),
             response.questionId,
           ),
           response.questionId,
@@ -477,7 +565,9 @@ export class UserResponseService {
         response.questionId,
       );
 
-      const snapshot = this._sanitizeNavigatorSnapshot((response as any).navigator);
+      const snapshot = this._sanitizeNavigatorSnapshot(
+        (response as any).navigator,
+      );
       if (snapshot) {
         latestNavigatorSnapshot = snapshot;
       }
@@ -532,9 +622,10 @@ export class UserResponseService {
       )
       .exec();
 
-    const baseSurveyResponse = (updatedSurveyResponse ?? surveyResponse).toObject
+    const baseSurveyResponse = (updatedSurveyResponse ?? surveyResponse)
+      .toObject
       ? (updatedSurveyResponse ?? surveyResponse).toObject()
-      : (updatedSurveyResponse ?? surveyResponse);
+      : updatedSurveyResponse ?? surveyResponse;
 
     const surveyResponseResult = {
       ...baseSurveyResponse,
@@ -546,8 +637,8 @@ export class UserResponseService {
         baseSurveyResponse.surveyId?.toString?.() ??
         baseSurveyResponse.surveyId,
       questionResponses: Array.isArray(baseSurveyResponse.questionResponses)
-        ? baseSurveyResponse.questionResponses.map((qrId: any) =>
-            qrId?.toString?.() ?? qrId,
+        ? baseSurveyResponse.questionResponses.map(
+            (qrId: any) => qrId?.toString?.() ?? qrId,
           )
         : baseSurveyResponse.questionResponses,
     };
@@ -604,8 +695,11 @@ export class UserResponseService {
     const filteredResponseContent =
       await this._filterSelectionSelectionsForQuestion(
         await this._filterApprovalSelectionsForQuestion(
-          await this._filterQvVotesForQuestion(
-            normalizedResponseContent,
+          await this._filterQvPlusFollowupsForQuestion(
+            await this._filterQvVotesForQuestion(
+              normalizedResponseContent,
+              updateQuestionResponseDto.questionId,
+            ),
             updateQuestionResponseDto.questionId,
           ),
           updateQuestionResponseDto.questionId,
@@ -629,15 +723,12 @@ export class UserResponseService {
 
     if (navigatorSnapshot) {
       await this.surveyResponseModel
-        .findByIdAndUpdate(
-          updateQuestionResponseDto.surveyResponseId,
-          {
-            $set: {
-              qvNavigator: navigatorSnapshot,
-              lastUpdate: new Date().toISOString(),
-            },
+        .findByIdAndUpdate(updateQuestionResponseDto.surveyResponseId, {
+          $set: {
+            qvNavigator: navigatorSnapshot,
+            lastUpdate: new Date().toISOString(),
           },
-        )
+        })
         .exec();
     }
     return updatedQuestionResponse;
@@ -666,10 +757,11 @@ export class UserResponseService {
       removeQuestionResponseDto,
     );
 
-    const updatedSurveyResponse = await this._removeQuestionResposneIdFromSurveyResponse(
-      removeQuestionResponseDto.questionResponseId,
-      validateSurveyResponse,
-    );
+    const updatedSurveyResponse =
+      await this._removeQuestionResposneIdFromSurveyResponse(
+        removeQuestionResponseDto.questionResponseId,
+        validateSurveyResponse,
+      );
 
     const removeQuestionResponse = await this._removeQuestionResponseById(
       removeQuestionResponseDto.questionResponseId,
@@ -785,7 +877,8 @@ export class UserResponseService {
             .map((vote: any) => ({
               optionId: vote.optionId,
               optionName:
-                typeof vote.optionName === 'string' && vote.optionName.length > 0
+                typeof vote.optionName === 'string' &&
+                vote.optionName.length > 0
                   ? vote.optionName
                   : vote.optionId,
               group: typeof vote.group === 'string' ? vote.group : undefined,
@@ -803,7 +896,9 @@ export class UserResponseService {
           : undefined;
 
       const groupMap = this._sanitizeStringRecord((rawContent as any).group);
-      const positionMap = this._sanitizeNumberRecord((rawContent as any).position);
+      const positionMap = this._sanitizeNumberRecord(
+        (rawContent as any).position,
+      );
       const bins = this._sanitizeBins((rawContent as any).bins);
       const categoriesOrder = this._sanitizeStringArray(
         (rawContent as any).categoriesOrder,
@@ -834,6 +929,60 @@ export class UserResponseService {
 
       if (categoriesOrder && categoriesOrder.length) {
         normalized.categoriesOrder = categoriesOrder;
+      }
+
+      // QVPlus extension: preserve per-round snapshots and followup answers.
+      // These fields only exist on qvplus submissions; for plain QV they're
+      // absent and the conditionals below skip them.
+      const rawRounds = (rawContent as any).rounds;
+      if (Array.isArray(rawRounds)) {
+        // Keep only well-formed round entries and project each down to the
+        // expected shape so unknown client-supplied keys are dropped at
+        // write-time. voteSnapshot is a nested aggregation payload whose schema
+        // isn't finalized yet, so we don't deep-sanitize it here — we just
+        // require a usable roundId and preserve voteSnapshot as-is when it's an
+        // object. Tighten once the round schema lands.
+        normalized.rounds = rawRounds
+          .filter(
+            (r: any) =>
+              r &&
+              typeof r === 'object' &&
+              typeof r.roundId === 'string' &&
+              r.roundId.length > 0,
+          )
+          .map((r: any) => ({
+            roundId: r.roundId,
+            voteSnapshot:
+              r.voteSnapshot && typeof r.voteSnapshot === 'object'
+                ? r.voteSnapshot
+                : undefined,
+          }));
+      }
+      const rawFollowupAnswers = (rawContent as any).followupAnswers;
+      if (Array.isArray(rawFollowupAnswers)) {
+        // Reduce each entry to the expected scalar fields and drop anything
+        // missing its identifying keys (roundId/optionId/followupId).
+        // choiceId may be null (option intentionally left unanswered).
+        normalized.followupAnswers = rawFollowupAnswers
+          .filter((a: any) => a && typeof a === 'object')
+          .map((a: any) => ({
+            roundId: typeof a.roundId === 'string' ? a.roundId : undefined,
+            optionId: typeof a.optionId === 'string' ? a.optionId : undefined,
+            followupId:
+              typeof a.followupId === 'string' ? a.followupId : undefined,
+            choiceId:
+              typeof a.choiceId === 'string' || a.choiceId === null
+                ? a.choiceId
+                : null,
+          }))
+          .filter((a: any) => a.roundId && a.optionId && a.followupId);
+      }
+
+      // QVPlus: which round the respondent is currently in, used to resume them
+      // at the right round on reload. Absent for plain QV.
+      const rawActiveRoundId = (rawContent as any).activeRoundId;
+      if (typeof rawActiveRoundId === 'string' && rawActiveRoundId.length > 0) {
+        normalized.activeRoundId = rawActiveRoundId;
       }
 
       if (navigatorSnapshot) {
@@ -882,21 +1031,135 @@ export class UserResponseService {
   ): Promise<any> {
     try {
       if (!this._isQvResponse(content)) return content;
-      const qidStr = typeof questionId === 'string' ? questionId : questionId?.toString?.();
+      const qidStr =
+        typeof questionId === 'string' ? questionId : questionId?.toString?.();
       if (!qidStr || !Types.ObjectId.isValid(qidStr)) return content;
       const qid = new Types.ObjectId(qidStr);
       const question: any = await this.coreService.getQuestionById(qid);
-      const options: any[] = Array.isArray(question?.options) ? question.options : [];
+      const options: any[] = Array.isArray(question?.options)
+        ? question.options
+        : [];
       const allowed = new Set(
         options
-          .map((o: any) => (o && typeof o.optionId === 'string' ? o.optionId : undefined))
+          .map((o: any) =>
+            o && typeof o.optionId === 'string' ? o.optionId : undefined,
+          )
           .filter((x: any) => typeof x === 'string' && x.length > 0),
       );
       if (allowed.size === 0) return content;
-      const votes = Array.isArray((content as any).votes) ? (content as any).votes : [];
+      const votes = Array.isArray((content as any).votes)
+        ? (content as any).votes
+        : [];
       const filteredVotes = votes.filter((v: any) => allowed.has(v?.optionId));
       // Return shallow copy with filtered votes
       return { ...content, votes: filteredVotes };
+    } catch (e) {
+      // On any error, do not block submission; return original content
+      return content;
+    }
+  }
+
+  // QVPlus-only: drops followupAnswers whose (roundId, optionId, followupId,
+  // choiceId) path does not match the question's actual definition. This keeps
+  // foreign/typo'd ids out of stored responses so they can't pollute later
+  // followup aggregations.
+  //
+  // Two early exits keep non-qvplus content clean:
+  // 1. A response with no followupAnswers array never hits the DB.
+  // 2. A response whose loaded question isn't qvplus has its qvplus-only fields
+  //    (rounds + followupAnswers) stripped entirely — rather than left as an
+  //    empty array — so a plain QV (or tampered) payload can't store them.
+  //    getQuestionById guarantees a genuine qvplus doc surfaces with
+  //    type === 'qvplus', so this never strips a real qvplus answer.
+  private async _filterQvPlusFollowupsForQuestion(
+    content: any,
+    questionId: Types.ObjectId | string,
+  ): Promise<any> {
+    try {
+      const rawFollowups = (content as any)?.followupAnswers;
+      // Run whenever the payload carries any qvplus-only field, not just
+      // followupAnswers. Otherwise a payload with activeRoundId (or rounds)
+      // but no followupAnswers would skip the question-type check below and
+      // keep those fields on a non-qvplus response.
+      const hasQvPlusFields =
+        Array.isArray(rawFollowups) ||
+        Array.isArray((content as any)?.rounds) ||
+        typeof (content as any)?.activeRoundId === 'string';
+      if (!hasQvPlusFields) return content;
+
+      const qidStr =
+        typeof questionId === 'string' ? questionId : questionId?.toString?.();
+      if (!qidStr || !Types.ObjectId.isValid(qidStr)) return content;
+      const qid = new Types.ObjectId(qidStr);
+      const question: any = await this.coreService.getQuestionById(qid);
+
+      // Non-qvplus questions must not carry qvplus-only fields. Strip
+      // rounds, followupAnswers, and activeRoundId (not just empty them out)
+      // before any per-question filtering runs. activeRoundId matters because
+      // the client infers "this is qvplus" from its presence on resume.
+      if (question?.type !== 'qvplus') {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { followupAnswers, rounds, activeRoundId, ...rest } =
+          content as any;
+        return rest;
+      }
+
+      // Allowed optionIds (same source the QV vote filter uses).
+      const options: any[] = Array.isArray(question?.options)
+        ? question.options
+        : [];
+      const allowedOptionIds = new Set(
+        options
+          .map((o: any) =>
+            o && typeof o.optionId === 'string' ? o.optionId : undefined,
+          )
+          .filter((x: any) => typeof x === 'string' && x.length > 0),
+      );
+
+      // Nested lookup: roundId -> (followupId -> Set<choiceId>).
+      const roundMap = new Map<string, Map<string, Set<string>>>();
+      const rounds: any[] = Array.isArray(question?.setting?.rounds)
+        ? question.setting.rounds
+        : [];
+      for (const r of rounds) {
+        if (!r || typeof r.roundId !== 'string') continue;
+        const followupMap = new Map<string, Set<string>>();
+        const followups: any[] = Array.isArray(r.followupQuestions)
+          ? r.followupQuestions
+          : [];
+        for (const fu of followups) {
+          if (!fu || typeof fu.followupId !== 'string') continue;
+          const choices: any[] = Array.isArray(fu.choices) ? fu.choices : [];
+          const choiceIds = new Set(
+            choices
+              .map((c: any) =>
+                c && typeof c.choiceId === 'string' ? c.choiceId : undefined,
+              )
+              .filter((x: any) => typeof x === 'string' && x.length > 0),
+          );
+          followupMap.set(fu.followupId, choiceIds);
+        }
+        roundMap.set(r.roundId, followupMap);
+      }
+
+      // If the question carries no resolvable structure, leave content untouched
+      // rather than wiping every followup answer.
+      if (allowedOptionIds.size === 0 && roundMap.size === 0) return content;
+
+      const filteredFollowups = rawFollowups.filter((a: any) => {
+        if (!a || typeof a !== 'object') return false;
+        const followupMap = roundMap.get(a.roundId);
+        if (!followupMap) return false; // roundId must exist on this question
+        if (!allowedOptionIds.has(a.optionId)) return false; // optionId must be real
+        const choiceIds = followupMap.get(a.followupId);
+        if (!choiceIds) return false; // followupId must belong to that round
+        // choiceId may be null (option intentionally left unanswered); otherwise
+        // it must be a choice actually offered by that followup.
+        if (a.choiceId === null) return true;
+        return choiceIds.has(a.choiceId);
+      });
+
+      return { ...content, followupAnswers: filteredFollowups };
     } catch (e) {
       // On any error, do not block submission; return original content
       return content;
@@ -912,9 +1175,7 @@ export class UserResponseService {
         return content;
       }
       const qidStr =
-        typeof questionId === 'string'
-          ? questionId
-          : questionId?.toString?.();
+        typeof questionId === 'string' ? questionId : questionId?.toString?.();
       if (!qidStr || !Types.ObjectId.isValid(qidStr)) {
         return content;
       }
@@ -948,7 +1209,10 @@ export class UserResponseService {
         maxApprovals: question?.maxApprovals,
         unlimitedApprovals: question?.unlimitedApprovals,
       });
-      if (typeof effectiveLimit === 'number' && unique.length > effectiveLimit) {
+      if (
+        typeof effectiveLimit === 'number' &&
+        unique.length > effectiveLimit
+      ) {
         throw new BadRequestException(
           `Too many approvals selected. Maximum allowed is ${effectiveLimit} [URS0609]`,
         );
@@ -971,9 +1235,7 @@ export class UserResponseService {
         return content;
       }
       const qidStr =
-        typeof questionId === 'string'
-          ? questionId
-          : questionId?.toString?.();
+        typeof questionId === 'string' ? questionId : questionId?.toString?.();
       if (!qidStr || !Types.ObjectId.isValid(qidStr)) {
         return content;
       }
@@ -1086,9 +1348,7 @@ export class UserResponseService {
     }
   }
 
-  private _isLikertResponse(
-    content: any,
-  ): content is ResponseTypeLikert {
+  private _isLikertResponse(content: any): content is ResponseTypeLikert {
     return (
       content &&
       typeof content === 'object' &&
@@ -1108,15 +1368,11 @@ export class UserResponseService {
 
   private _isQvResponse(content: any): content is ResponseTypeQV {
     return (
-      content &&
-      typeof content === 'object' &&
-      Array.isArray(content.votes)
+      content && typeof content === 'object' && Array.isArray(content.votes)
     );
   }
 
-  private _isApprovalResponse(
-    content: any,
-  ): content is ResponseTypeApproval {
+  private _isApprovalResponse(content: any): content is ResponseTypeApproval {
     return (
       content &&
       typeof content === 'object' &&
@@ -1124,9 +1380,7 @@ export class UserResponseService {
     );
   }
 
-  private _isSelectionResponse(
-    content: any,
-  ): content is ResponseTypeSelection {
+  private _isSelectionResponse(content: any): content is ResponseTypeSelection {
     return (
       content &&
       typeof content === 'object' &&
@@ -1134,11 +1388,16 @@ export class UserResponseService {
     );
   }
 
-  private _sanitizeStringRecord(value: any): Record<string, string> | undefined {
+  private _sanitizeStringRecord(
+    value: any,
+  ): Record<string, string> | undefined {
     if (!value || typeof value !== 'object') return undefined;
     const entries = Object.entries(value).filter(
       ([key, val]) =>
-        typeof key === 'string' && key.length > 0 && typeof val === 'string' && val.length > 0,
+        typeof key === 'string' &&
+        key.length > 0 &&
+        typeof val === 'string' &&
+        val.length > 0,
     );
     if (!entries.length) return undefined;
     const result: Record<string, string> = {};
@@ -1148,11 +1407,16 @@ export class UserResponseService {
     return result;
   }
 
-  private _sanitizeNumberRecord(value: any): Record<string, number> | undefined {
+  private _sanitizeNumberRecord(
+    value: any,
+  ): Record<string, number> | undefined {
     if (!value || typeof value !== 'object') return undefined;
     const entries = Object.entries(value).filter(
       ([key, val]) =>
-        typeof key === 'string' && key.length > 0 && typeof val === 'number' && Number.isFinite(val),
+        typeof key === 'string' &&
+        key.length > 0 &&
+        typeof val === 'number' &&
+        Number.isFinite(val),
     );
     if (!entries.length) return undefined;
     const result: Record<string, number> = {};
@@ -1162,7 +1426,9 @@ export class UserResponseService {
     return result;
   }
 
-  private _sanitizeBins(value: any):
+  private _sanitizeBins(
+    value: any,
+  ):
     | { hasUndecided?: boolean; hasSkip?: boolean; userDefined?: string[] }
     | undefined {
     if (!value || typeof value !== 'object') return undefined;
@@ -1208,7 +1474,10 @@ export class UserResponseService {
 
     const snapshot: NavigatorSnapshot = { order };
 
-    if (typeof raw.activeQuestionId === 'string' && raw.activeQuestionId.length > 0) {
+    if (
+      typeof raw.activeQuestionId === 'string' &&
+      raw.activeQuestionId.length > 0
+    ) {
       snapshot.activeQuestionId = raw.activeQuestionId;
     }
 
@@ -1216,7 +1485,9 @@ export class UserResponseService {
     if (Array.isArray(raw.completed)) {
       completedArray = this._sanitizeStringArray(raw.completed);
     } else if (raw.completed && typeof raw.completed === 'object') {
-      const entries = Object.entries(raw.completed).filter(([, val]) => Boolean(val));
+      const entries = Object.entries(raw.completed).filter(([, val]) =>
+        Boolean(val),
+      );
       if (entries.length) {
         const seen = new Set<string>();
         completedArray = [];
@@ -1291,6 +1562,116 @@ export class UserResponseService {
     if (responseSurveyId !== expectedSurveyId) {
       throw new BadRequestException(
         'Survey response does not belong to provided survey [URS0493]',
+      );
+    }
+  }
+
+  private async _resolveCompletedParticipantResultsContext(
+    uuid: string,
+    surveyId: string,
+    messages: CompletedParticipantResultsContextMessages = DEFAULT_COMPLETED_RESULTS_CONTEXT_MESSAGES,
+  ): Promise<CompletedParticipantResultsContext> {
+    const surveyResponse = await this.coreService.getSurveyResponseByUUID(
+      uuid,
+    );
+    if (!surveyResponse) {
+      throw new BadRequestException(messages.responseNotFound);
+    }
+
+    this._ensureSurveyAssociation(surveyResponse, surveyId);
+
+    if (surveyResponse.status !== 'Complete') {
+      throw new BadRequestException(messages.responseIncomplete);
+    }
+
+    const surveyObjectId = new Types.ObjectId(surveyId);
+    const survey = await this.coreService.getSurveyById(surveyObjectId);
+    if (!survey) {
+      throw new BadRequestException(messages.surveyNotFound);
+    }
+
+    this._validateParticipantSurveyResultsEnabled(survey);
+
+    const questionResponseIds = Array.isArray(surveyResponse.questionResponses)
+      ? surveyResponse.questionResponses
+      : [];
+    const questionResponses = questionResponseIds.length
+      ? await this.coreService.getQuestionResponsesByManyIds(
+          questionResponseIds,
+        )
+      : [];
+    const answeredQuestionIds = new Set<string>();
+    (questionResponses ?? []).forEach((questionResponse: any) => {
+      const questionId = questionResponse?.questionId?.toString?.();
+      if (questionId) {
+        answeredQuestionIds.add(questionId);
+      }
+    });
+
+    return {
+      surveyResponse,
+      survey,
+      questionResponses,
+      answeredQuestionIds,
+      sKey: surveyResponse.sKey,
+      uKey: surveyResponse.uKey,
+    };
+  }
+
+  private _validateParticipantSurveyResultsEnabled(survey: any) {
+    if (survey?.settings?.respondentsCanViewResults === false) {
+      throw new ForbiddenException(
+        'Participant results are not enabled for this survey [URS0561]',
+      );
+    }
+  }
+
+  private _isParticipantResultsSupportedQuestion(question: any) {
+    const type = detectQuestionType(question);
+    return PARTICIPANT_RESULTS_SUPPORTED_TYPES.has(type);
+  }
+
+  private _isParticipantQuestionResultsEnabled(question: any) {
+    if (!this._isParticipantResultsSupportedQuestion(question)) {
+      return false;
+    }
+    return question?.respondentResultsEnabled !== false;
+  }
+
+  private async _validateParticipantQuestionResultsEnabled(
+    survey: any,
+    questionId: string,
+    answeredQuestionIds?: Set<string>,
+  ) {
+    if (!Types.ObjectId.isValid(questionId)) {
+      throw new BadRequestException('questionId is invalid [URS0560]');
+    }
+
+    const questionObjectId = new Types.ObjectId(questionId);
+    const questionIdString = questionObjectId.toString();
+    const questionBelongsToSurvey = Array.isArray(survey?.questions)
+      ? survey.questions.some(
+          (id: any) =>
+            (id?._id?.toString?.() ?? id?.toString?.()) === questionIdString,
+        )
+      : false;
+
+    if (!questionBelongsToSurvey) {
+      throw new ForbiddenException(
+        'Participant results are not enabled for this question [URS0562]',
+      );
+    }
+
+    if (answeredQuestionIds && !answeredQuestionIds.has(questionIdString)) {
+      throw new ForbiddenException(
+        'Participant results are not enabled for this question [URS0562]',
+      );
+    }
+
+    const question = await this.coreService.getQuestionById(questionObjectId);
+    if (!question || !this._isParticipantQuestionResultsEnabled(question)) {
+      throw new ForbiddenException(
+        'Participant results are not enabled for this question [URS0562]',
       );
     }
   }
@@ -1506,7 +1887,7 @@ export class UserResponseService {
   }
 
   async _removeQuestionResponseById(questionResponseId: Types.ObjectId) {
-    return this.questionResponseModel.findByIdAndRemove(questionResponseId);
+    return this.questionResponseModel.findByIdAndDelete(questionResponseId);
   }
 
   async _setQuestionResponseToComplete(questionResponseId: Types.ObjectId) {

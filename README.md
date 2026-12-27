@@ -8,10 +8,11 @@ Quadratic Survey system.
 
 - `client/`: React application (Create React App + TypeScript)
 - `server/`: NestJS API, also serves the compiled SPA from `server/build`
+- `docs/developer/`: Developer documentation for architecture, setup, testing, UI, results, ops, and security
 
 ## Requirements
 
-- Node.js v20+ (recommend using nvm)
+- Node.js 24.22.2 LTS (recommend using nvm)
 - npm v8+
 - MongoDB instance (connection string via `MONGO_URI`)
 - Google OAuth credentials for login (client ID/secret, redirect URLs)
@@ -32,7 +33,8 @@ Note: There is no root-level install step. Dependencies live in `client/` and `s
   - `MONGO_URI=mongodb://localhost:27017/db` (or your Atlas URI)
   - `GOOGLE_CLIENTID=<your-google-client-id>`
   - `GOOGLE_SECRET=<your-google-secret>`
-  - `SECRET=<jwt-secret>`
+  - `JWT_SECRET=<jwt-secret>`
+  - `SECRET=<jwt-secret>` (deprecated transitional fallback only)
   - `REDIRECT_URL=http://localhost:6060/api/v1/redirect`
   - `FRONTEND_URL=http://localhost:3000`
 
@@ -93,7 +95,8 @@ Server (read at runtime):
 
 - `MONGO_URI`: MongoDB connection string
 - `GOOGLE_CLIENTID`, `GOOGLE_SECRET`: Google OAuth credentials
-- `SECRET`: JWT/signing secret
+- `JWT_SECRET`: JWT/signing secret
+- `SECRET`: deprecated transitional fallback for JWT signing only
 - `REDIRECT_URL`: OAuth callback URL, e.g., `http://localhost:6060/api/v1/redirect` (dev) or `https://<domain>/api/v1/redirect` (prod)
 - `FRONTEND_URL`: Origin used for post-login redirect, e.g., `http://localhost:3000` (dev) or your site origin (prod)
 
@@ -139,7 +142,34 @@ Server (NestJS):
 - Create feature branches and open PRs against `main`
 - Run linters/tests locally before pushing
 - Keep secrets out of commits
+- See `CONTRIBUTING.md` for contribution checklist items, including third-party notice updates when dependencies change.
 
 ## License
 
-Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0).
+This repository contains the reference implementation of the QSurvey System for
+noncommercial research, education, and personal use. Commercial use of this
+implementation requires prior written permission from the rights holder.
+
+- Source code is licensed under the PolyForm Noncommercial License 1.0.0
+  (`PolyForm-Noncommercial-1.0.0`); see `LICENSE`.
+- README content, documentation, screenshots, figures, and design assets are
+  licensed under Creative Commons Attribution-NonCommercial 4.0 International
+  (CC BY-NC 4.0); see `LICENSE-DOCS.md`.
+- The supplemental [Microsoft Internal-Use License](LICENSE-MSFT-INTERNAL.md),
+  version 1.0, provides royalty-free coverage from July 1, 2026 through December
+  31, 2036, including internal work supporting commercial products, upon issuance
+  through the Licensor's GPG-signed commit on `main` as defined in Section 3.
+  Licensing changes are recorded in
+  [LICENSE-CHANGELOG.md](LICENSE-CHANGELOG.md).
+- Third-party dependencies retain their own licenses; see
+  `THIRD_PARTY_NOTICES.txt`.
+- Install the tracked git hooks with `scripts/install-git-hooks.sh` to have
+  pushes automatically check and regenerate `THIRD_PARTY_NOTICES.txt` when
+  dependency manifests or lockfiles change.
+- Before release, regenerate dependency notices with
+  `scripts/generate-third-party-notices.sh` whenever `client/package-lock.json`
+  or `server/package-lock.json` changes.
+- If you use QSurvey as a survey tool, cite both '"I can show what I really
+  like.": Eliciting Preferences via Quadratic Voting' and "Organize, Then Vote:
+  Exploring Cognitive Load in Quadratic Survey Interfaces", along with this
+  repository using `CITATION.cff`.

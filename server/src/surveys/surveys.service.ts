@@ -2,7 +2,7 @@ import { CoreLogicService } from 'src/core/core-logic.service';
 import { CoreService } from 'src/core/core.service';
 import { CreateSurveyDto } from './dtos/createSurvey.dto';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, PipelineStage, Types } from 'mongoose';
+import { ClientSession, Model, PipelineStage, Types } from 'mongoose';
 import { plainToClass } from 'class-transformer';
 import { Survey, SurveyDocument } from '../schemas/survey.schema';
 import { UpdateSurveyDto } from './dtos/updateSurvey.dto';
@@ -11,6 +11,7 @@ import { UpdateUserDto } from 'src/users/dtos/updateUser.dto';
 import { UsersService } from 'src/users/users.service';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
@@ -23,12 +24,30 @@ import { detectQuestionType } from 'src/utils/question-type';
 import {
   QVQuestion,
   QVQuestionDocument,
-  QVQuestionSchema,
 } from 'src/schemas/questions/qv/qv-question.schema';
+import {
+  ApprovalQuestion,
+  ApprovalQuestionDocument,
+} from 'src/schemas/questions/approval/approval-question.schema';
+import {
+  SelectionQuestion,
+  SelectionQuestionDocument,
+} from 'src/schemas/questions/selection/selection-question.schema';
+import {
+  LikertQuestion,
+  LikertQuestionDocument,
+} from 'src/schemas/questions/likert/likert.question.schema';
+import {
+  TextInputQuestion,
+  TextInputQuestionDocument,
+} from 'src/schemas/questions/textInput/text-input.question.schema';
+import {
+  TextBlockQuestion,
+  TextBlockQuestionDocument,
+} from 'src/schemas/questions/textBlock/text-block.question.schema';
 import {
   Question,
   QuestionDocument,
-  QuestionSchema,
 } from 'src/schemas/question.schema';
 import {
   SurveyResponse,
@@ -36,11 +55,22 @@ import {
 } from 'src/schemas/surveyResponse.schema';
 import { SurveyResultsQueryDto } from './dtos/surveyResultsQuery.dto';
 import { QuestionResultsQueryDto } from 'src/questions/dtos/questionResultsQuery.dto';
+import { debugLog, debugLogLazy } from 'src/config/runtime-flags';
+import {
+  isSurveyTemplateId,
+  normalizeSurveyTemplateId,
+} from './survey-template.config';
+
+const MAX_SURVEYS_PER_ACCOUNT = 50;
 
 type DecodedCursor = {
   date: Date;
   questionResponseId: Types.ObjectId;
   voteIndex: number;
+};
+
+type SurveyResultsScope = {
+  sKey?: string;
 };
 
 @Injectable()
@@ -52,6 +82,16 @@ export class SurveysService {
     private questionModel: Model<QuestionDocument>,
     @InjectModel(QVQuestion.name)
     private qvQuestionModel: Model<QVQuestionDocument>,
+    @InjectModel(ApprovalQuestion.name)
+    private approvalQuestionModel: Model<ApprovalQuestionDocument>,
+    @InjectModel(SelectionQuestion.name)
+    private selectionQuestionModel: Model<SelectionQuestionDocument>,
+    @InjectModel(LikertQuestion.name)
+    private likertQuestionModel: Model<LikertQuestionDocument>,
+    @InjectModel(TextInputQuestion.name)
+    private textInputQuestionModel: Model<TextInputQuestionDocument>,
+    @InjectModel(TextBlockQuestion.name)
+    private textBlockQuestionModel: Model<TextBlockQuestionDocument>,
     @InjectModel(SurveyResponse.name)
     private surveyResponseModel: Model<SurveyResponseDocument>,
     private usersService: UsersService,
@@ -60,35 +100,26 @@ export class SurveysService {
   ) {}
 
   async getAllSurveys(): Promise<Survey[] | undefined> {
-    console.log('[SurveysService] getAllSurveys() called');
+    debugLog('[SurveysService] getAllSurveys() called');
     return this.surveyModel.find().exec();
   }
 
   async getSurveysForUser(userId: Types.ObjectId): Promise<Survey[] | undefined> {
     const isObjId = (userId as any)?._bsontype === 'ObjectID' || userId instanceof Types.ObjectId;
-    console.log('[SurveysService] getSurveysForUser called', { userId: userId?.toString(), userIdType: isObjId ? 'ObjectId' : typeof (userId as any) });
+    debugLog('[SurveysService] getSurveysForUser called', { userId: userId?.toString(), userIdType: isObjId ? 'ObjectId' : typeof (userId as any) });
     const user = await this.coreService.getUserById(userId);
     if (!user) {
-      console.log('[SurveysService] getSurveysForUser invalid user');
+      debugLog('[SurveysService] getSurveysForUser invalid user');
       throw new BadRequestException('Invalid user');
     }
 
-    // Return all surveys where the user is a collaborator
-    // Be tolerant of legacy data that stored collaborators as strings by matching both types using aggregation ($expr avoids Mongoose casting)
-    const uidStr = userId && (userId as any).toString ? (userId as any).toString() : String(userId);
-    const uidObj = (userId instanceof Types.ObjectId) ? userId : (Types.ObjectId.isValid(uidStr) ? new Types.ObjectId(uidStr) : null);
-
-    const matchStage: any = {
-      $or: [
-        ...(uidObj ? [{ collaborators: uidObj }] : []), // match ObjectId entries when possible
-        { $expr: { $in: [uidStr, '$collaborators'] } },  // match legacy string entries exactly
-      ],
-    };
+    const uidStr = userId.toString();
+    const matchStage = this.surveyMembershipMatch(userId);
 
     const results = await this.surveyModel.aggregate([{ $match: matchStage }]).exec();
     const asObjIdCount = await this.surveyModel.countDocuments({ collaborators: userId }).exec();
     const asStringCount = await this.surveyModel.countDocuments({ collaborators: uidStr as any }).exec();
-    console.log('[SurveysService] Returning surveys for user by collaborators', {
+    debugLog('[SurveysService] Returning surveys for user by collaborators', {
       count: results?.length,
       counts: { asObjIdCount, asStringCount },
     });
@@ -108,16 +139,53 @@ export class SurveysService {
         collabSample: d.collaborators.slice(0, 3).map((c: any) => (c && c.toString ? c.toString() : String(c))),
       }));
       if (typedSamples.length > 0) {
-        console.log('[SurveysService][Diag] Found string-collaborator matches via lean scan', typedSamples);
+        debugLog('[SurveysService][Diag] Found string-collaborator matches via lean scan', typedSamples);
       } else {
-        console.log('[SurveysService][Diag] No string-collaborator matches found in sample scan for', { uidStr });
+        debugLog('[SurveysService][Diag] No string-collaborator matches found in sample scan for', { uidStr });
       }
     }
     return results;
   }
 
+  private surveyMembershipMatch(userId: Types.ObjectId | string) {
+    const uidStr = userId.toString();
+    const uidObj = this.ensureObjectId(uidStr, 'userId');
+    // Match the same collaborator projects shown in the designer, including
+    // legacy string IDs, without Mongoose casting those strings to ObjectIds.
+    return {
+      $or: [
+        { collaborators: uidObj },
+        { $expr: { $in: [uidStr, '$collaborators'] } },
+      ],
+    };
+  }
+
+  private async assertSurveyCreationAllowed(userId: Types.ObjectId | string) {
+    const userObjectId = this.ensureObjectId(userId.toString(), 'userId');
+    const user = await this.coreService.getUserById(userObjectId);
+    if (!user) {
+      throw new BadRequestException('Invalid user');
+    }
+    // Read the persisted role rather than accepting a DTO or cached JWT role
+    // as authority for the quota exemption. No role is granted here.
+    if (Array.isArray(user.roles) && user.roles.includes(Role.Admin)) {
+      return;
+    }
+    const counts = await this.surveyModel.aggregate([
+      { $match: this.surveyMembershipMatch(userObjectId) },
+      { $count: 'total' },
+    ]).exec();
+    if ((counts[0]?.total ?? 0) >= MAX_SURVEYS_PER_ACCOUNT) {
+      // A quota rejection is a resource conflict, not an authentication failure:
+      // the frontend's protected fetch logs out on HTTP 403.
+      throw new ConflictException(
+        `Max surveys reached (${MAX_SURVEYS_PER_ACCOUNT})`,
+      );
+    }
+  }
+
   async getAllSurveysAdmin(): Promise<Survey[] | undefined> {
-    console.log('[SurveysService] getAllSurveysAdmin() called');
+    debugLog('[SurveysService] getAllSurveysAdmin() called');
     return this.surveyModel.find().exec();
   }
 
@@ -126,6 +194,7 @@ export class SurveysService {
     roles: Role[] = [],
     surveyIdParam: string,
     query: SurveyResultsQueryDto,
+    scope: SurveyResultsScope = {},
   ) {
     if (!query?.questionId) {
       throw new BadRequestException('questionId is required');
@@ -187,6 +256,7 @@ export class SurveysService {
       questionObjectId,
       statusFilter,
       asOfDate,
+      sKey: scope.sKey,
     });
 
     const allowedOptionIds =
@@ -431,9 +501,7 @@ export class SurveysService {
         if (!questionId || currentQuestionIds.has(questionId)) {
           if (questionId) {
             console.warn('[SurveysService] Duplicate question response in export', {
-              respondentKey,
-              questionId,
-              questionResponseId: this.toIdString(row?.questionResponseId),
+              responseCount: currentQuestionIds.size,
             });
           }
           continue;
@@ -458,7 +526,9 @@ export class SurveysService {
         );
       }
     } catch (error) {
-      console.error('[SurveysService] Failed to stream respondent export', error);
+      console.error('[SurveysService] Failed to stream respondent export', {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
       if (!res.headersSent) {
         shouldFinalize = false;
         res.status(500).json({ message: 'Failed to stream respondent export.' });
@@ -472,7 +542,9 @@ export class SurveysService {
       try {
         await (cursor as any)?.close?.();
       } catch (closeError) {
-        console.error('[SurveysService] Failed to close respondent export cursor', closeError);
+        console.error('[SurveysService] Failed to close respondent export cursor', {
+          errorName: closeError instanceof Error ? closeError.name : typeof closeError,
+        });
       }
       if (shouldFinalize) {
         await closeCurrentEntry();
@@ -485,10 +557,10 @@ export class SurveysService {
             await errorEntry.write(JSON.stringify({ errors: exportErrors }, null, 2));
             await errorEntry.end();
           } catch (streamError) {
-            console.error(
-              '[SurveysService] Failed to write export error manifest',
-              streamError,
-            );
+            console.error('[SurveysService] Failed to write export error manifest', {
+              errorName:
+                streamError instanceof Error ? streamError.name : typeof streamError,
+            });
           }
         }
         await zipWriter.finalize();
@@ -612,7 +684,9 @@ export class SurveysService {
         res.write(`${JSON.stringify(respondentKey)}:${JSON.stringify(payload)}`);
       }
     } catch (error) {
-      console.error('[SurveysService] Failed to stream question export', error);
+      console.error('[SurveysService] Failed to stream question export', {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
       if (!res.headersSent) {
         shouldClose = false;
         res.status(500).json({ message: 'Failed to stream question export.' });
@@ -626,7 +700,9 @@ export class SurveysService {
       try {
         await (cursor as any)?.close?.();
       } catch (closeError) {
-        console.error('[SurveysService] Failed to close question export cursor', closeError);
+        console.error('[SurveysService] Failed to close question export cursor', {
+          errorName: closeError instanceof Error ? closeError.name : typeof closeError,
+        });
       }
       if (shouldClose) {
         if (exportErrors.length > 0) {
@@ -886,20 +962,20 @@ export class SurveysService {
         );
       }
 
-      console.log(
+      debugLog(
         '[DEBUG] Protected Serving survey with ID:',
         surveyId.toString(),
       );
-      console.log(
+      debugLogLazy(() => [
         '[DEBUG] Protected Survey questions IDs:',
         JSON.stringify(survey.questions),
-      );
+      ]);
 
       // Get the full question documents using the same approach as public API
       const questions = await this.coreService.getQuestionsByManyIds(
         survey.questions,
       );
-      console.log(
+      debugLog(
         '[DEBUG] Protected Retrieved',
         questions.length,
         'question documents',
@@ -909,13 +985,13 @@ export class SurveysService {
         questions.forEach((q, idx) => {
           const qa: any = q as any;
           if (qa && qa._id) {
-            console.log(
+            debugLog(
               `[DEBUG] Protected Question ${idx}: ID=${qa._id.toString()}, Type=${
                 qa.type
               }, QuestionType=${qa.setting?.questionType}`,
             );
           } else {
-            console.log(
+            debugLog(
               `[DEBUG] Protected Question ${idx}: INVALID or MISSING`,
             );
           }
@@ -927,7 +1003,7 @@ export class SurveysService {
       // Process each question (copied from servePublicSurveyById)
       questions.forEach((question) => {
         if (!question) {
-          console.log('Skipping undefined question');
+          debugLog('Skipping undefined question');
           return;
         }
 
@@ -954,7 +1030,9 @@ export class SurveysService {
               tempQuestionDocumentList.push(question);
             }
           } catch (error) {
-            console.error('Error processing QV question:', error);
+            console.error('[SurveysService] Error processing protected QV question', {
+              errorName: error instanceof Error ? error.name : typeof error,
+            });
             tempQuestionDocumentList.push(question);
           }
         } else if (this.isApprovalQuestionDoc(question)) {
@@ -973,18 +1051,18 @@ export class SurveysService {
         [], // Don't remove any fields for protected API
       );
 
-      console.log(
+      debugLog(
         '[DEBUG] Protected Original question IDs count:',
         survey.questions?.length,
       );
-      console.log(
+      debugLog(
         '[DEBUG] Protected Merged questions count:',
         mergedQuestions?.length,
       );
 
       if (mergedQuestions.length > 0) {
         const sample = mergedQuestions[0];
-        console.log('[DEBUG] Protected Sample merged question:', {
+        debugLog('[DEBUG] Protected Sample merged question:', {
           id: sample._id?.toString(),
           type: sample.type,
           optionsCount: sample.options?.length || 0,
@@ -1001,7 +1079,7 @@ export class SurveysService {
         return q.toObject ? q.toObject() : JSON.parse(JSON.stringify(q));
       });
 
-      console.log(
+      debugLog(
         '[DEBUG] Protected Plain survey object created with',
         plainSurvey.questions.length,
         'questions',
@@ -1009,12 +1087,12 @@ export class SurveysService {
 
       if (plainSurvey.questions.length > 0) {
         const sampleQ = plainSurvey.questions[0];
-        console.log(
+        debugLog(
           '[DEBUG] Protected Sample question keys:',
           Object.keys(sampleQ).join(', '),
         );
         if (sampleQ.options && Array.isArray(sampleQ.options)) {
-          console.log(
+          debugLog(
             '[DEBUG] Protected Sample question has',
             sampleQ.options.length,
             'options',
@@ -1025,7 +1103,7 @@ export class SurveysService {
         ? plainSurvey.questions.find((q: any) => q?.setting?.questionType === 'qv')
         : undefined;
       if (qvSample) {
-        console.log('[DEBUG] Protected QV showInstructions sample:', {
+        debugLog('[DEBUG] Protected QV showInstructions sample:', {
           id: qvSample?._id?.toString?.() ?? qvSample?._id,
           showInstructions: qvSample?.setting?.showInstructions,
         });
@@ -1033,7 +1111,9 @@ export class SurveysService {
 
       return plainSurvey;
     } catch (error) {
-      console.error('Error in protected findSurveyById:', error);
+      console.error('[SurveysService] Protected survey lookup failed', {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
       throw error;
     }
   }
@@ -1048,28 +1128,28 @@ export class SurveysService {
       const survey = await this.coreService.getSurveyById(surveyId);
       this.coreLogicService.validateContentAvailable(survey, 'surveyId');
 
-      console.log('[DEBUG] Serving survey with ID:', surveyId.toString());
-      console.log(
+      debugLog('[DEBUG] Serving survey with ID:', surveyId.toString());
+      debugLogLazy(() => [
         '[DEBUG] Survey questions IDs:',
         JSON.stringify(survey.questions),
-      );
+      ]);
 
       const questions = await this.coreService.getQuestionsByManyIds(
         survey.questions,
       );
 
-      console.log('[DEBUG] Retrieved', questions.length, 'question documents');
+      debugLog('[DEBUG] Retrieved', questions.length, 'question documents');
       if (questions.length > 0) {
         questions.forEach((q, idx) => {
           const qa: any = q as any;
           if (qa && qa._id) {
-            console.log(
+            debugLog(
               `[DEBUG] Question ${idx}: ID=${qa._id.toString()}, Type=${
                 qa.type
               }, QuestionType=${qa.setting?.questionType}`,
             );
           } else {
-            console.log(`[DEBUG] Question ${idx}: INVALID or MISSING`);
+            debugLog(`[DEBUG] Question ${idx}: INVALID or MISSING`);
           }
         });
       }
@@ -1079,7 +1159,7 @@ export class SurveysService {
       // Process each question
       questions.forEach((question) => {
         if (!question) {
-          console.log('Skipping undefined question');
+          debugLog('Skipping undefined question');
           return;
         }
 
@@ -1106,7 +1186,9 @@ export class SurveysService {
               tempQuestionDocumentList.push(question);
             }
           } catch (error) {
-            console.error('Error processing QV question:', error);
+            console.error('[SurveysService] Error processing public QV question', {
+              errorName: error instanceof Error ? error.name : typeof error,
+            });
             tempQuestionDocumentList.push(question);
           }
         } else {
@@ -1128,14 +1210,14 @@ export class SurveysService {
       );
 
       // Add debug log to see what's being returned
-      console.log(
+      debugLog(
         '[DEBUG] Original question IDs count:',
         survey.questions?.length,
       );
-      console.log('[DEBUG] Merged questions count:', mergedQuestions?.length);
+      debugLog('[DEBUG] Merged questions count:', mergedQuestions?.length);
       if (mergedQuestions.length > 0) {
         const sample = mergedQuestions[0];
-        console.log('[DEBUG] Sample merged question:', {
+        debugLog('[DEBUG] Sample merged question:', {
           id: sample._id?.toString(),
           type: sample.type,
           optionsCount: sample.options?.length || 0,
@@ -1154,19 +1236,19 @@ export class SurveysService {
       });
 
       // Log details about the plain survey object
-      console.log(
+      debugLog(
         '[DEBUG] Plain survey object created with',
         plainSurvey.questions.length,
         'questions',
       );
       if (plainSurvey.questions.length > 0) {
         const sampleQ = plainSurvey.questions[0];
-        console.log(
+        debugLog(
           '[DEBUG] Sample question keys:',
           Object.keys(sampleQ).join(', '),
         );
         if (sampleQ.options && Array.isArray(sampleQ.options)) {
-          console.log(
+          debugLog(
             '[DEBUG] Sample question has',
             sampleQ.options.length,
             'options',
@@ -1177,41 +1259,41 @@ export class SurveysService {
         ? plainSurvey.questions.find((q: any) => q?.setting?.questionType === 'qv')
         : undefined;
       if (qvSample) {
-        console.log('[DEBUG] QV showInstructions sample:', {
+        debugLog('[DEBUG] QV showInstructions sample:', {
           id: qvSample?._id?.toString?.() ?? qvSample?._id,
           showInstructions: qvSample?.setting?.showInstructions,
         });
       }
 
       // Check if survey.questions is still an array of objects after assignment
-      console.log(
+      debugLog(
         '[DEBUG] After assignment - survey.questions type:',
         typeof survey.questions,
       );
-      console.log(
+      debugLog(
         '[DEBUG] After assignment - survey.questions is array:',
         Array.isArray(survey.questions),
       );
       if (Array.isArray(survey.questions) && survey.questions.length > 0) {
         const firstItem = survey.questions[0];
-        console.log(
+        debugLog(
           '[DEBUG] First item type after assignment:',
           typeof firstItem,
         );
-        console.log(
+        debugLog(
           '[DEBUG] First item is ObjectId:',
           firstItem instanceof Types.ObjectId,
         );
-        console.log('[DEBUG] First item has properties:');
+        debugLog('[DEBUG] First item has properties:');
         if (typeof firstItem === 'object' && firstItem !== null) {
-          console.log('[DEBUG] Keys:', Object.keys(firstItem).join(', '));
+          debugLog('[DEBUG] Keys:', Object.keys(firstItem).join(', '));
           if ('options' in firstItem) {
-            console.log(
+            debugLog(
               '[DEBUG] Has options property:',
               Array.isArray(firstItem.options),
             );
             if (Array.isArray(firstItem.options)) {
-              console.log('[DEBUG] Options length:', firstItem.options.length);
+              debugLog('[DEBUG] Options length:', firstItem.options.length);
             }
           }
         }
@@ -1259,22 +1341,22 @@ export class SurveysService {
       }
 
       // Final debug log before returning
-      console.log('[DEBUG] Final survey object summary:');
-      console.log('[DEBUG] Survey ID:', survey._id?.toString());
-      console.log('[DEBUG] Survey title:', survey.title);
-      console.log(
+      debugLog('[DEBUG] Final survey object summary:');
+      debugLog('[DEBUG] Survey ID:', survey._id?.toString());
+      debugLog('[DEBUG] Survey title:', survey.title);
+      debugLog(
         '[DEBUG] Questions array exists:',
         Array.isArray(survey.questions),
       );
 
       if (Array.isArray(survey.questions)) {
-        console.log('[DEBUG] Number of questions:', survey.questions.length);
+        debugLog('[DEBUG] Number of questions:', survey.questions.length);
 
         // Check the first question if available
         if (survey.questions.length > 0) {
           try {
             const firstQ = survey.questions[0];
-            console.log('[DEBUG] First question summary:');
+            debugLog('[DEBUG] First question summary:');
 
             // Type guard for firstQ to ensure it's an object, not an ObjectId
             if (
@@ -1291,11 +1373,11 @@ export class SurveysService {
                   : String(firstQ._id)
                 : 'unknown';
 
-              console.log('[DEBUG] Question ID:', qId);
+              debugLog('[DEBUG] Question ID:', qId);
 
               // Safe property access with type assertions
               const qType = 'type' in firstQ ? String(firstQ.type) : 'unknown';
-              console.log('[DEBUG] Question type:', qType);
+              debugLog('[DEBUG] Question type:', qType);
 
               // Check for options array with type guard
               if (
@@ -1303,24 +1385,24 @@ export class SurveysService {
                 firstQ.options &&
                 Array.isArray(firstQ.options)
               ) {
-                console.log(
+                debugLog(
                   '[DEBUG] Question has',
                   firstQ.options.length,
                   'options',
                 );
               } else {
-                console.log('[DEBUG] Question has no options array');
+                debugLog('[DEBUG] Question has no options array');
               }
             } else {
-              console.log(
+              debugLog(
                 '[DEBUG] First question is not a full object, might be an ObjectId',
               );
               if (firstQ && typeof firstQ.toString === 'function') {
-                console.log('[DEBUG] ObjectId value:', firstQ.toString());
+                debugLog('[DEBUG] ObjectId value:', firstQ.toString());
               }
             }
           } catch (err) {
-            console.log(
+            debugLog(
               '[DEBUG] Error accessing question properties:',
               err.message,
             );
@@ -1330,7 +1412,9 @@ export class SurveysService {
 
       return plainSurvey;
     } catch (error) {
-      console.error('Error in survey service:', error);
+      console.error('[SurveysService] Public survey lookup failed', {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
       throw error;
     }
   }
@@ -1339,18 +1423,173 @@ export class SurveysService {
     userId: Types.ObjectId,
     createSurveyDto: CreateSurveyDto,
   ): Promise<Survey> {
-    console.log('[SurveysService] createNewSurvey called', { userId: userId?.toString(), title: createSurveyDto?.title });
+    await this.assertSurveyCreationAllowed(userId);
+    debugLog('[SurveysService] createNewSurvey called', { userId: userId?.toString(), title: createSurveyDto?.title });
     const createdSurvey = new this.surveyModel({
       ...createSurveyDto,
       // ensure the creator is a collaborator
       collaborators: [userId],
     });
     const completeCreatedSurvey = await createdSurvey.save();
-    console.log('[SurveysService] Survey created', {
+    debugLog('[SurveysService] Survey created', {
       surveyId: completeCreatedSurvey?._id?.toString(),
       creator: userId?.toString(),
     });
     return completeCreatedSurvey;
+  }
+
+  async cloneSurvey(
+    userId: Types.ObjectId | string,
+    roles: Role[] = [],
+    surveyIdParam: string,
+  ): Promise<{ _id: Types.ObjectId }> {
+    return this.cloneSurveyInternal(userId, roles, surveyIdParam, {
+      requireCollaborator: true,
+      forceRequesterCollaborator: false,
+      titleSuffix: 'Cloned',
+    });
+  }
+
+  async cloneSurveyTemplate(
+    userId: Types.ObjectId | string,
+    roles: Role[] = [],
+    templateIdParam: string,
+  ): Promise<{ _id: Types.ObjectId }> {
+    const canCloneTemplate =
+      Array.isArray(roles) &&
+      (roles.includes(Role.Admin) || roles.includes(Role.Designer));
+    if (!canCloneTemplate) {
+      throw new ForbiddenException(
+        'You do not have access to clone survey templates',
+      );
+    }
+    if (!isSurveyTemplateId(templateIdParam)) {
+      throw new ForbiddenException('This survey is not an approved template');
+    }
+    const normalizedTemplateId = normalizeSurveyTemplateId(templateIdParam);
+    return this.cloneSurveyInternal(userId, roles, normalizedTemplateId, {
+      requireCollaborator: false,
+      forceRequesterCollaborator: true,
+      titleSuffix: 'Template',
+    });
+  }
+
+  private async cloneSurveyInternal(
+    userId: Types.ObjectId | string,
+    roles: Role[] = [],
+    surveyIdParam: string,
+    options: {
+      requireCollaborator: boolean;
+      forceRequesterCollaborator: boolean;
+      titleSuffix: string;
+    },
+  ): Promise<{ _id: Types.ObjectId }> {
+    const userIdStr = this.normalizeIdToString(userId, 'userId');
+    const userObjectId = this.ensureObjectId(userIdStr, 'userId');
+    const surveyObjectId = this.ensureObjectId(surveyIdParam, 'surveyId');
+
+    const sourceSurvey = await this.surveyModel
+      .findById(surveyObjectId)
+      .lean()
+      .exec();
+
+    if (!sourceSurvey) {
+      throw new NotFoundException('Survey not found');
+    }
+
+    const isAdmin = Array.isArray(roles) && roles.includes(Role.Admin);
+    const isCollaborator = this.isUserCollaborator(
+      sourceSurvey.collaborators,
+      userIdStr,
+      userObjectId,
+    );
+
+    if (options.requireCollaborator && !isAdmin && !isCollaborator) {
+      throw new ForbiddenException('You do not have access to this survey');
+    }
+
+    await this.assertSurveyCreationAllowed(userObjectId);
+
+    const sourceQuestionIds = Array.isArray(sourceSurvey.questions)
+      ? sourceSurvey.questions.map((questionId: any) =>
+          this.ensureObjectId(questionId, 'questionId'),
+        )
+      : [];
+
+    const sourceQuestions = await this.coreService.getQuestionsByManyIds(
+      sourceQuestionIds,
+    );
+    const sourceQuestionsById = new Map<string, any>(
+      (sourceQuestions || []).map((question: any) => [
+        question?._id?.toString?.(),
+        question,
+      ]),
+    );
+
+    const session = await this.surveyModel.db.startSession();
+    let clonedSurveyId: Types.ObjectId | null = null;
+    let usedManualFallback = false;
+
+    try {
+      try {
+        await session.withTransaction(async () => {
+          const clonedQuestionIds = await this.cloneQuestionsForSurvey(
+            sourceQuestionIds,
+            sourceQuestionsById,
+            session,
+          );
+          const clonedSurveyPayload = this.buildClonedSurveyPayload(
+            sourceSurvey,
+            userObjectId,
+            clonedQuestionIds,
+            {
+              forceRequesterCollaborator: options.forceRequesterCollaborator,
+              titleSuffix: options.titleSuffix,
+            },
+          );
+          const clonedSurvey = await this.createDocumentWithSession(
+            this.surveyModel,
+            clonedSurveyPayload,
+            session,
+          );
+          clonedSurveyId = this.ensureObjectId(
+            clonedSurvey?._id,
+            'clonedSurveyId',
+          );
+        });
+      } catch (error) {
+        if (!this.isTransactionUnsupportedError(error)) {
+          throw error;
+        }
+        usedManualFallback = true;
+        clonedSurveyId = await this.cloneSurveyWithoutTransaction(
+          sourceSurvey,
+          userObjectId,
+          sourceQuestionIds,
+          sourceQuestionsById,
+          {
+            forceRequesterCollaborator: options.forceRequesterCollaborator,
+            titleSuffix: options.titleSuffix,
+          },
+        );
+      }
+    } finally {
+      await session.endSession();
+    }
+
+    if (!clonedSurveyId) {
+      throw new InternalServerErrorException(
+        'Failed to clone survey in transaction',
+      );
+    }
+
+    if (usedManualFallback) {
+      console.warn(
+        '[SurveysService] cloneSurvey used non-transaction fallback (transaction unsupported by Mongo deployment)',
+      );
+    }
+
+    return { _id: clonedSurveyId };
   }
 
   /**
@@ -1365,8 +1604,25 @@ export class SurveysService {
   ) {
     const userInfo = await this.coreService.getUserById(userId);
     if (await this.coreLogicService.validateUserAccessBySurveyId(userInfo, surveyId)) {
+      const allowedUpdate: Partial<UpdateSurveyDto> = {};
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'title')) {
+        allowedUpdate.title = updateSurveyDto.title;
+      }
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'description')) {
+        allowedUpdate.description = updateSurveyDto.description;
+      }
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'isPinned')) {
+        allowedUpdate.isPinned = updateSurveyDto.isPinned;
+      }
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'tags')) {
+        allowedUpdate.tags = updateSurveyDto.tags;
+      }
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'settings')) {
+        allowedUpdate.settings = updateSurveyDto.settings;
+      }
+
       return await this.surveyModel
-        .findByIdAndUpdate(surveyId, updateSurveyDto, { returnOriginal: false })
+        .findByIdAndUpdate(surveyId, allowedUpdate, { returnOriginal: false })
         .exec();
     }
   }
@@ -1379,17 +1635,17 @@ export class SurveysService {
     const surveyObjectId = this.ensureObjectId(surveyIdParam, 'surveyId');
     const userInfo = await this.coreService.getUserById(userId);
     if (await this.coreLogicService.validateUserAccessBySurveyId(userInfo, surveyObjectId)) {
-      console.log(
+      debugLogLazy(() => [
         '[DEBUG] updateSurveyQuestionsById - Raw DTO:',
         JSON.stringify(updateSurveyQuestionsDto),
-      );
-      console.log(
+      ]);
+      debugLog(
         '[DEBUG][SurveysService] Incoming questions DTO:',
         Array.isArray(updateSurveyQuestionsDto.questions)
           ? updateSurveyQuestionsDto.questions
           : 'Not an array',
       );
-      console.log(
+      debugLog(
         '[DEBUG] updateSurveyQuestionsById - Question IDs:',
         Array.isArray(updateSurveyQuestionsDto.questions)
           ? updateSurveyQuestionsDto.questions.map((id) => id.toString())
@@ -1427,11 +1683,11 @@ export class SurveysService {
           })
         : [];
 
-      console.log(
+      debugLog(
         '[DEBUG] updateSurveyQuestionsById - Final ID list for DB update:',
         questionIds.map((id) => id.toString()),
       );
-      console.log(
+      debugLog(
         '[DEBUG][SurveysService] Normalized questionIds:',
         questionIds.map((id) => id.toString()),
       );
@@ -1453,8 +1709,8 @@ export class SurveysService {
 
         if (missing.length > 0) {
           console.warn(
-            '[WARN] updateSurveyQuestionsById - Missing question documents for IDs:',
-            missing,
+            '[WARN] updateSurveyQuestionsById - Missing question documents',
+            { missingCount: missing.length },
           );
           throw new BadRequestException(
             'One or more questionIds do not exist [SSQ001]',
@@ -2507,6 +2763,7 @@ export class SurveysService {
     questionObjectId: Types.ObjectId;
     statusFilter?: string;
     asOfDate?: Date;
+    sKey?: string;
   }): PipelineStage[] {
     const {
       surveyIdStr,
@@ -2514,6 +2771,7 @@ export class SurveysService {
       questionObjectId,
       statusFilter,
       asOfDate,
+      sKey,
     } = params;
 
     const derivedAtExpression = this.buildDerivedAtExpression();
@@ -2530,6 +2788,10 @@ export class SurveysService {
 
     if (statusFilter) {
       matchStage.status = statusFilter;
+    }
+
+    if (sKey) {
+      matchStage.sKey = sKey;
     }
 
     const pipeline: PipelineStage[] = [];
@@ -3082,6 +3344,205 @@ export class SurveysService {
     }
   }
 
+  private getQuestionModelForType(questionType?: string): Model<any> {
+    switch (questionType) {
+      case 'approval':
+        return this.approvalQuestionModel;
+      case 'selection':
+        return this.selectionQuestionModel;
+      case 'likert':
+        return this.likertQuestionModel;
+      case 'text':
+        return this.textInputQuestionModel;
+      case 'text_block':
+        return this.textBlockQuestionModel;
+      case 'qv':
+        return this.qvQuestionModel;
+      default:
+        throw new BadRequestException(
+          `Unsupported question type for clone: ${questionType ?? 'unknown'}`,
+        );
+    }
+  }
+
+  private async createDocumentWithSession(
+    model: Model<any>,
+    payload: any,
+    session: ClientSession,
+  ) {
+    const created = await model.create([payload], { session });
+    if (Array.isArray(created)) {
+      return created[0];
+    }
+    return created;
+  }
+
+  private async createDocumentWithoutSession(model: Model<any>, payload: any) {
+    const created = await model.create(payload);
+    if (Array.isArray(created)) {
+      return created[0];
+    }
+    return created;
+  }
+
+  private async cloneQuestionsForSurvey(
+    sourceQuestionIds: Types.ObjectId[],
+    sourceQuestionsById: Map<string, any>,
+    session?: ClientSession,
+    onQuestionCloned?: (questionId: Types.ObjectId) => void,
+  ) {
+    const clonedQuestionIds: Types.ObjectId[] = [];
+    // Keep clone writes sequential to preserve strict source order mapping
+    // and avoid large concurrent write bursts inside a single transaction.
+    for (const sourceQuestionId of sourceQuestionIds) {
+      const sourceQuestion = sourceQuestionsById.get(sourceQuestionId.toString());
+      if (!sourceQuestion) {
+        throw new NotFoundException(
+          `Question not found during clone: ${sourceQuestionId.toString()}`,
+        );
+      }
+
+      const questionType = detectQuestionType(sourceQuestion);
+      if (!questionType) {
+        throw new BadRequestException(
+          `Unable to determine question type for question ${sourceQuestionId.toString()} during clone`,
+        );
+      }
+      const questionModel = this.getQuestionModelForType(questionType);
+      const clonePayload = this.buildClonedQuestionPayload(
+        sourceQuestion,
+        questionType,
+      );
+      const clonedQuestion = session
+        ? await this.createDocumentWithSession(questionModel, clonePayload, session)
+        : await this.createDocumentWithoutSession(questionModel, clonePayload);
+      const clonedQuestionId = this.ensureObjectId(
+        clonedQuestion?._id,
+        'clonedQuestionId',
+      );
+      clonedQuestionIds.push(clonedQuestionId);
+      if (onQuestionCloned) {
+        onQuestionCloned(clonedQuestionId);
+      }
+    }
+    return clonedQuestionIds;
+  }
+
+  private buildClonedSurveyPayload(
+    sourceSurvey: any,
+    userObjectId: Types.ObjectId,
+    clonedQuestionIds: Types.ObjectId[],
+    options: {
+      forceRequesterCollaborator?: boolean;
+      titleSuffix?: string;
+    } = {},
+  ) {
+    const normalizedCollaborators = this.normalizeCollaboratorIds(
+      sourceSurvey.collaborators,
+      false,
+    );
+    const collaborators = options.forceRequesterCollaborator
+      ? [userObjectId]
+      : normalizedCollaborators.length > 0
+        ? normalizedCollaborators
+        : [userObjectId];
+    const titleSuffix = options.titleSuffix || 'Cloned';
+    return {
+      title: `${sourceSurvey.title} (${titleSuffix})`,
+      description: sourceSurvey.description,
+      tags: Array.isArray(sourceSurvey.tags) ? [...sourceSurvey.tags] : [],
+      settings: this.deepCloneData(sourceSurvey.settings),
+      collaborators,
+      questions: clonedQuestionIds,
+    };
+  }
+
+  private async cloneSurveyWithoutTransaction(
+    sourceSurvey: any,
+    userObjectId: Types.ObjectId,
+    sourceQuestionIds: Types.ObjectId[],
+    sourceQuestionsById: Map<string, any>,
+    options: {
+      forceRequesterCollaborator?: boolean;
+      titleSuffix?: string;
+    } = {},
+  ) {
+    const clonedQuestionIds: Types.ObjectId[] = [];
+    let clonedSurveyId: Types.ObjectId | null = null;
+    try {
+      const createdQuestionIds = await this.cloneQuestionsForSurvey(
+        sourceQuestionIds,
+        sourceQuestionsById,
+        undefined,
+        (questionId) => clonedQuestionIds.push(questionId),
+      );
+      const clonedSurveyPayload = this.buildClonedSurveyPayload(
+        sourceSurvey,
+        userObjectId,
+        createdQuestionIds,
+        options,
+      );
+      const clonedSurvey = await this.createDocumentWithoutSession(
+        this.surveyModel,
+        clonedSurveyPayload,
+      );
+      clonedSurveyId = this.ensureObjectId(clonedSurvey?._id, 'clonedSurveyId');
+      return clonedSurveyId;
+    } catch (error) {
+      if (clonedSurveyId) {
+        await this.surveyModel.findByIdAndDelete(clonedSurveyId).exec();
+      }
+      if (clonedQuestionIds.length > 0) {
+        await this.questionModel.deleteMany({ _id: { $in: clonedQuestionIds } }).exec();
+      }
+      throw error;
+    }
+  }
+
+  private isTransactionUnsupportedError(error: any): boolean {
+    const message = (error?.message || '').toString().toLowerCase();
+    if (error?.code === 20) {
+      return true;
+    }
+    return (
+      message.includes('transaction numbers are only allowed on a replica set member or mongos') ||
+      (message.includes('transaction') && message.includes('replica set')) ||
+      message.includes('transaction is not supported')
+    );
+  }
+
+  private buildClonedQuestionPayload(sourceQuestion: any, questionType?: string) {
+    const payload = this.deepCloneData(
+      typeof sourceQuestion?.toObject === 'function'
+        ? sourceQuestion.toObject()
+        : sourceQuestion,
+    );
+
+    if (!payload || typeof payload !== 'object') {
+      throw new BadRequestException('Invalid source question for cloning');
+    }
+
+    delete payload._id;
+    delete payload.id;
+    delete payload.__v;
+    delete payload.createdAt;
+    delete payload.updatedAt;
+    delete payload.responses;
+
+    if (!payload.type && questionType) {
+      payload.type = questionType;
+    }
+
+    return payload;
+  }
+
+  private deepCloneData<T>(value: T): T {
+    if (value === undefined || value === null) {
+      return value;
+    }
+    return JSON.parse(JSON.stringify(value));
+  }
+
   private isUserCollaborator(
     collaborators: any,
     userIdStr: string,
@@ -3252,7 +3713,7 @@ export class SurveysService {
         await this.usersService.updateUserbyId(uid, updateUserDto);
       }),
     );
-    return await this.surveyModel.findByIdAndRemove(surveyId).exec();
+    return await this.surveyModel.findByIdAndDelete(surveyId).exec();
   }
 }
 type QuestionResultPayload = {

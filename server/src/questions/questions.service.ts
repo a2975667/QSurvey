@@ -61,7 +61,7 @@ export class QuestionsService {
     // Todo: need to remove question from survey
     // Todo: need to warn user if there are responses for question
     const deletedQuestion = await this.questionModel
-      .findByIdAndRemove(questionId)
+      .findByIdAndDelete(questionId)
       .exec();
     if (deletedQuestion) {
       return await this.coreService.getSurveyById(surveyId);

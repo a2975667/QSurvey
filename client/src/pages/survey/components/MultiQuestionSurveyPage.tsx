@@ -6,7 +6,7 @@ import { IQuestion, IQuestionGroup } from "../../../types/coreTypes";
 import LikertQuestion from "../../../components/LikertQuestion";
 import SelectionQuestion from "../../../components/SelectionQuestion/SelectionQuestion";
 import TextQuestion from "../../../components/TextQuestion";
-import HtmlContent from "../../../components/common/HtmlContent";
+import { MarkdownRenderer } from "../../../components/common/markdownRendererContract";
 import WelcomeView from "./WelcomeView";
 import "./multiQuestionSurvey.css";
 import { setLikertSelection, setSelectionAnswer, setTextAnswer } from "../../../features/unifiedResponsesSlice";
@@ -247,7 +247,7 @@ const MultiQuestionSurveyPage: React.FC<MultiQuestionSurveyPageProps> = ({
           state,
         };
       });
-      console.log('[DEBUG][MultiQuestionSurveyPage] submit state snapshot', {
+      if (false) console.log('[DEBUG][MultiQuestionSurveyPage] submit state snapshot', {
         isSubmitEnabled,
         questions: debugSnapshot,
       });
@@ -357,7 +357,12 @@ const MultiQuestionSurveyPage: React.FC<MultiQuestionSurveyPageProps> = ({
     const content = typeof question.content === 'string' ? question.content : '';
     return (
       <div key={questionId} className="question-item text-block-item">
-        <HtmlContent html={content} className="text-block-content" />
+        <MarkdownRenderer
+          content={content}
+          className="text-block-content"
+          allowImages
+          allowVideo
+        />
       </div>
     );
   };
@@ -382,7 +387,6 @@ const MultiQuestionSurveyPage: React.FC<MultiQuestionSurveyPageProps> = ({
     return (
       <WelcomeView 
         mode={welcomeMode} 
-        onBeginClick={() => setCurrentView("questions")} 
       />
     );
   }

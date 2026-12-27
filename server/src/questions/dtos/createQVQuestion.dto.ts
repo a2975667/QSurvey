@@ -1,7 +1,15 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsObject,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 import { Matches, ValidateNested } from 'class-validator';
 import { Types } from 'mongoose';
+import { QVLabelOverrides } from './qvLabelOverrides.dto';
 
 export class QVSettings {
   @IsNumber()
@@ -18,11 +26,17 @@ export class QVSettings {
   questionType: string;
 
   @IsNumber()
-  sampleOption: number
+  sampleOption: number;
 
   @IsOptional()
   @IsBoolean()
   showInstructions?: boolean;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => QVLabelOverrides)
+  labelOverrides?: QVLabelOverrides;
 }
 
 export class QVOption {
@@ -64,6 +78,10 @@ export class CreateUpdateQVQuestionDto {
   @IsNotEmpty()
   @ValidateNested()
   options: QVOption[];
+
+  @IsOptional()
+  @IsBoolean()
+  respondentResultsEnabled?: boolean;
 
   @IsOptional()
   @IsNumber()

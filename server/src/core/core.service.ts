@@ -19,6 +19,8 @@ import { LikertQuestion, LikertQuestionDocument } from 'src/schemas/questions/li
 import { TextInputQuestion, TextInputQuestionDocument } from 'src/schemas/questions/textInput/text-input.question.schema';
 import { TextBlockQuestion, TextBlockQuestionDocument } from 'src/schemas/questions/textBlock/text-block.question.schema';
 import { SelectionQuestion, SelectionQuestionDocument } from 'src/schemas/questions/selection/selection-question.schema';
+import { QVPlusQuestion, QVPlusQuestionDocument } from 'src/schemas/questions/qvplus/qvplus-question.schema';
+import { debugLog, debugLogLazy } from 'src/config/runtime-flags';
 
 @Injectable()
 export class CoreService {
@@ -45,6 +47,8 @@ export class CoreService {
     private textBlockQuestionModel: Model<TextBlockQuestionDocument>,
     @InjectModel(SelectionQuestion.name)
     private selectionQuestionModel: Model<SelectionQuestionDocument>,
+    @InjectModel(QVPlusQuestion.name)
+    private qvplusQuestionModel: Model<QVPlusQuestionDocument>,
   ) {}
 
   // Surveys
@@ -72,7 +76,7 @@ export class CoreService {
     });
 
     if (invalidSamples.length > 0) {
-      console.log('[CoreService] getSurveysByManyIds: filtered invalid survey IDs', {
+      debugLog('[CoreService] getSurveysByManyIds: filtered invalid survey IDs', {
         invalidCount: invalidSamples.length,
         sample: invalidSamples.slice(0, 3).map((x) => (x && x.toString ? x.toString() : String(x))),
       });
@@ -127,18 +131,18 @@ export class CoreService {
     });
 
     if (invalidSamples.length > 0) {
-      console.log('[DEBUG] getQuestionsByManyIds filtered invalid IDs', {
+      debugLog('[DEBUG] getQuestionsByManyIds filtered invalid IDs', {
         count: invalidSamples.length,
         sample: invalidSamples.slice(0, 3),
       });
     }
 
     if (normalizedIds.length === 0) {
-      console.log('[DEBUG] getQuestionsByManyIds called with empty/invalid list');
+      debugLog('[DEBUG] getQuestionsByManyIds called with empty/invalid list');
       return [];
     }
 
-    console.log('[DEBUG] getQuestionsByManyIds model collections:', {
+    debugLog('[DEBUG] getQuestionsByManyIds model collections:', {
       question: this.questionModel?.collection?.name,
       likert: this.likertQuestionModel?.collection?.name,
       text: this.textQuestionModel?.collection?.name,
@@ -148,10 +152,10 @@ export class CoreService {
       selection: this.selectionQuestionModel?.collection?.name,
     });
 
-    console.log(
+    debugLogLazy(() => [
       '[DEBUG] getQuestionsByManyIds called with IDs:',
       JSON.stringify(normalizedIds.map((id) => id.toHexString())),
-    );
+    ]);
     
     type QuestionWithId = Question & { _id: Types.ObjectId };
 
@@ -165,6 +169,7 @@ export class CoreService {
         approvalQuestions,
         textBlockQuestions,
         selectionQuestions,
+        qvplusQuestions,
       ] = await Promise.all([
         // Find base questions
         this.questionModel.find({ _id: { $in: normalizedIds } }).exec(),
@@ -186,8 +191,11 @@ export class CoreService {
 
         // Find Selection questions
         this.selectionQuestionModel.find({ _id: { $in: normalizedIds } }).exec(),
+
+        // Find QVPlus questions (same shared collection; see getQuestionById note)
+        this.qvplusQuestionModel.find({ _id: { $in: normalizedIds } }).exec(),
       ]);
-      
+
       // Merge all question types, removing duplicates by ID. Prefer specific models over base.
       const dedupMap = new Map<string, QuestionWithId>();
       const register = (docs: QuestionWithId[]) => {
@@ -202,6 +210,12 @@ export class CoreService {
         });
       };
 
+      // Register qvplus FIRST so qvplus docs keep their QVPlus-hydrated version
+      // (subtype-only setting paths like `rounds` survive). Filter by `type`
+      // because the shared collection means this query also returns non-qvplus
+      // docs hydrated through the QVPlus model — those must NOT win over their
+      // own type. See the KNOWN FRAGILITY note in getQuestionById.
+      register(qvplusQuestions.filter((d: any) => d?.type === 'qvplus'));
       register(qvQuestions);
       register(approvalQuestions);
       register(likertQuestions);
@@ -212,14 +226,14 @@ export class CoreService {
 
       const allQuestions = Array.from(dedupMap.values());
       
-      console.log(
+      debugLog(
         '[DEBUG] Found total of',
         allQuestions.length,
         'questions out of',
         normalizedIds.length,
         'IDs',
       );
-      console.log('[DEBUG] Question types breakdown:',
+      debugLog('[DEBUG] Question types breakdown:',
         'Basic:', basicQuestions.length,
         'Likert:', likertQuestions.length,
         'Text:', textQuestions.length,
@@ -242,12 +256,17 @@ export class CoreService {
           .map((id) => id.toHexString())
           .filter((id) => !foundIds.has(id));
         
-        console.log('[DEBUG] Missing question IDs:', JSON.stringify(missingIds));
+        debugLogLazy(() => [
+          '[DEBUG] Missing question IDs:',
+          JSON.stringify(missingIds),
+        ]);
       }
       
       return orderedQuestions;
     } catch (error) {
-      console.error('[DEBUG] Error in getQuestionsByManyIds:', error);
+      console.error('[CoreService] getQuestionsByManyIds failed', {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
       throw error;
     }
   }
@@ -268,6 +287,7 @@ export class CoreService {
       approvalQuestion,
       textBlockQuestion,
       selectionQuestion,
+      qvplusQuestion,
     ] = await Promise.all([
       this.questionModel.findById(questionId).exec(),
       this.likertQuestionModel.findById(questionId).exec(),
@@ -276,10 +296,21 @@ export class CoreService {
       this.approvalQuestionModel.findById(questionId).exec(),
       this.textBlockQuestionModel.findById(questionId).exec(),
       this.selectionQuestionModel.findById(questionId).exec(),
+      this.qvplusQuestionModel.findById(questionId).exec(),
     ]);
 
-    // Return the first non-null result
+    // KNOWN FRAGILITY (see issue): all question types share the single
+    // `questions` collection, so every `findById` above returns NON-NULL for
+    // any id — the `||` order, not the doc's `type`, decides which model's
+    // hydration wins. That is harmless for most callers because the fields they
+    // read survive cross-model hydration, BUT subtype-only nested setting paths
+    // (e.g. QVPlusSetting.rounds) are undefined unless hydrated by their own
+    // model. We surgically force qvplus docs to the QVPlus-hydrated version so
+    // `setting.rounds` is reachable for backend direct-path access; everything
+    // else keeps the existing behavior untouched. Proper fix = dispatch by
+    // `type` (or Mongoose discriminators) for ALL types.
     return (
+      (qvplusQuestion?.type === 'qvplus' ? qvplusQuestion : null) ||
       selectionQuestion ||
       qvQuestion ||
       approvalQuestion ||

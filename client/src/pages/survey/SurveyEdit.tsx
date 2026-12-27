@@ -2,7 +2,10 @@ import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { API_PREFIX } from '../../config';
-import { resolveQuestionType as resolveQuestionTypeValue } from '../../utils/questionType';
+import {
+  isParticipantResultsSupportedQuestionType,
+  resolveQuestionType as resolveQuestionTypeValue,
+} from '../../utils/questionType';
 import { computeDefaultApprovalK } from '../../utils/approvalLimits';
 import { downloadExport } from '../../utils/exportDownload';
 import { fetchProtected } from '../../lib/protectedFetch';
@@ -11,8 +14,16 @@ import { Types } from 'mongoose';
 import { loginSuccess, logout } from '../../features/authSlice';
 import AppShell from '../../layout/AppShell';
 import UserMenu from '../../layout/UserMenu';
+import { useAccountAvatarMenuProps } from '../../account/useAccountAvatarMenuProps';
 import { MdChevronLeft } from 'react-icons/md';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { debugLog, debugLogLazy } from '../../utils/debugLog';
+import {
+  makeDefaultQvLabelOverrides,
+  reseedQvLabelOverridesForLocale,
+  QvLabelOverrides,
+  SurveyLocale,
+} from '../../i18n/qvLabels';
 
 interface QSOption {
   optionId?: string;
@@ -31,6 +42,7 @@ interface BaseQuestion {
   description: string;
   groupId?: string;
   insertPosition?: number;
+  respondentResultsEnabled?: boolean;
 }
 
 interface QSQuestion extends BaseQuestion {
@@ -41,6 +53,7 @@ interface QSQuestion extends BaseQuestion {
     questionType: string;
     sampleOption: number;
     showInstructions?: boolean;
+    labelOverrides?: QvLabelOverrides;
   };
   options: QSOption[];
 }
@@ -104,6 +117,7 @@ const createDefaultQvQuestion = (
   question = '',
   description = '',
   showInstructions: boolean | undefined = true,
+  locale: SurveyLocale = 'en-US',
 ): QSQuestion => {
   const options = createDefaultQvOptions();
   return {
@@ -116,9 +130,21 @@ const createDefaultQvQuestion = (
       questionType: 'qv',
       sampleOption: 0,
       showInstructions,
+      labelOverrides: makeDefaultQvLabelOverrides(locale),
     },
-    options
+    options,
+    respondentResultsEnabled: false
   };
+};
+
+const PARTICIPANT_RESULTS_UNAVAILABLE_MESSAGE =
+  'Participant results are not available for this question type yet.';
+
+const getRespondentResultsEnabled = (question: any, defaultValue: boolean) => {
+  const value =
+    question?.respondentResultsEnabled ??
+    question?._doc?.respondentResultsEnabled;
+  return typeof value === 'boolean' ? value : defaultValue;
 };
 
 // Need to extend the backend types to include _doc property
@@ -147,6 +173,7 @@ interface BackendQuestion {
   minSelections?: number;
   maxSelections?: number;
   controlRuleThresholds?: { singleToDropdownAt?: number };
+  respondentResultsEnabled?: boolean;
 }
 
 interface Survey {
@@ -159,6 +186,8 @@ interface Survey {
     sKeyValue: string;
     hasUKey: boolean;
     isAvailable: boolean;
+    respondentsCanViewResults?: boolean;
+    locale?: SurveyLocale;
   };
   questionGroups?: QuestionGroup[];
   collaborators?: string[];
@@ -181,6 +210,7 @@ const SurveyEdit: React.FC = () => {
   const { surveyId } = useParams<{ surveyId: string }>();
   const navigate = useNavigate();
   const auth = useAppSelector(state => state.auth);
+  const accountAvatarMenuProps = useAccountAvatarMenuProps(auth);
   const dispatch = useAppDispatch();
 
   const handleProtectedAuthFailure = useCallback(() => {
@@ -224,18 +254,22 @@ const SurveyEdit: React.FC = () => {
     sKeyValue: string;
     hasUKey: boolean;
     isAvailable: boolean;
+    respondentsCanViewResults: boolean;
+    locale: SurveyLocale;
   }>({
     title: '',
     description: '',
     hasSKey: false,
     sKeyValue: '',
     hasUKey: false,
-    isAvailable: true
+    isAvailable: true,
+    respondentsCanViewResults: false,
+    locale: 'en-US'
   });
   
   // Question form states
   const [showQuestionForm, setShowQuestionForm] = useState(false);
-  const [questionType, setQuestionType] = useState<'qv' | 'likert' | 'text' | 'text_block' | 'approval' | 'selection'>('qv');
+  const [questionType, setQuestionType] = useState<'qv' | 'qvplus' | 'likert' | 'text' | 'text_block' | 'approval' | 'selection'>('qv');
   const [questionFormData, setQuestionFormData] = useState<QuestionTypes>(() =>
     createDefaultQvQuestion()
   );
@@ -347,7 +381,7 @@ const SurveyEdit: React.FC = () => {
 
   const resolveQuestionType = (
     question: BackendQuestion | any,
-  ): 'qv' | 'likert' | 'text' | 'text_block' | 'approval' | 'selection' => {
+  ): 'qv' | 'qvplus' | 'likert' | 'text' | 'text_block' | 'approval' | 'selection' => {
     const raw =
       question?.type ||
       question?.questionType ||
@@ -376,6 +410,8 @@ const SurveyEdit: React.FC = () => {
     switch (type) {
       case 'qv':
         return 'Quadratic Survey';
+      case 'qvplus':
+        return 'Quadratic Survey Plus';
       case 'likert':
         return 'Likert Scale';
       case 'text':
@@ -416,7 +452,7 @@ const SurveyEdit: React.FC = () => {
 
   const handleAddQuestionClick = () => {
     setQuestionType('qv');
-    setQuestionFormData(createDefaultQvQuestion('', '', computeDefaultShowInstructionsForNewQvQuestion()));
+    setQuestionFormData(createDefaultQvQuestion('', '', computeDefaultShowInstructionsForNewQvQuestion(), surveySettings.locale));
     setEditingQuestionId(null);
     setShowQuestionForm(true);
     setError(null);
@@ -553,7 +589,10 @@ const SurveyEdit: React.FC = () => {
         hasSKey: survey.settings.hasSKey,
         sKeyValue: survey.settings.sKeyValue || '',
         hasUKey: survey.settings.hasUKey,
-        isAvailable: survey.settings.isAvailable
+        isAvailable: survey.settings.isAvailable,
+        respondentsCanViewResults:
+          survey.settings.respondentsCanViewResults !== false,
+        locale: survey.settings.locale || 'en-US'
       });
     }
   }, [survey]);
@@ -567,7 +606,7 @@ const SurveyEdit: React.FC = () => {
       
       if (response.ok) {
         const data = await response.json();
-        console.log('Raw survey data from protected API:', data);
+        debugLog('Raw survey data from protected API:', data);
         
         const isPopulatedQuestion = (q: any): boolean => {
           if (!q || typeof q !== 'object') return false;
@@ -584,24 +623,27 @@ const SurveyEdit: React.FC = () => {
         // Check if questions are full objects or just IDs
         let usePublicAPI = false;
         if (data.questions && Array.isArray(data.questions)) {
-          console.log('Number of questions:', data.questions.length);
+          debugLog('Number of questions:', data.questions.length);
           
           if (data.questions.length > 0) {
             const firstQuestion = data.questions[0];
-            console.log('First question type:', typeof firstQuestion);
+            debugLog('First question type:', typeof firstQuestion);
             
             // If the question is just an ID (string) or an unpopulated QV, use public API
             if (typeof firstQuestion === 'string' || !isPopulatedQuestion(firstQuestion)) {
-              console.log('Questions may be unpopulated. Using public API as fallback.');
+              debugLog('Questions may be unpopulated. Using public API as fallback.');
               usePublicAPI = true;
             } else {
-              console.log('First question example:', JSON.stringify(firstQuestion, null, 2));
+              debugLogLazy(() => [
+                'First question example:',
+                JSON.stringify(firstQuestion, null, 2),
+              ]);
             }
             // If any question in the list is unpopulated, trigger the fallback
             if (!usePublicAPI) {
               usePublicAPI = data.questions.some((q: any) => typeof q === 'string' || !isPopulatedQuestion(q));
               if (usePublicAPI) {
-                console.log('Detected unpopulated questions in the list. Using public API as fallback.');
+                debugLog('Detected unpopulated questions in the list. Using public API as fallback.');
               }
             }
           }
@@ -609,33 +651,33 @@ const SurveyEdit: React.FC = () => {
         
         // If we need full question objects, use the public API as fallback
         if (usePublicAPI) {
-          console.log('Falling back to public API to get full question data');
+          debugLog('Falling back to public API to get full question data');
           try {
             const publicResponse = await fetch(`${API_PREFIX}/surveys/${surveyId}`);
             
             if (publicResponse.ok) {
               const publicData = await publicResponse.json();
-              console.log('Survey data from public API:', publicData);
+              debugLog('Survey data from public API:', publicData);
               
               if (publicData.questions && Array.isArray(publicData.questions) && 
                   publicData.questions.length > 0 && 
                   typeof publicData.questions[0] === 'object') {
                 
-                console.log('Using questions from public API');
+                debugLog('Using questions from public API');
                 // Merge the public API's populated questions with the protected data
                 data.questions = publicData.questions;
                 setSurvey(data);
                 await fetchCollaborators();
               } else {
-                console.log('Public API also failed to return full question objects');
+                debugLog('Public API also failed to return full question objects');
                 setSurvey(data); // Use original data as fallback
               }
             } else {
-              console.log('Public API request failed, using original data');
+              debugLog('Public API request failed, using original data');
               setSurvey(data);
             }
           } catch (fallbackError) {
-            console.log('Public API request threw, using original data', fallbackError);
+            debugLog('Public API request threw, using original data', fallbackError);
             setSurvey(data);
           }
         } else {
@@ -647,11 +689,13 @@ const SurveyEdit: React.FC = () => {
         if (response.status === 401 || response.status === 403) {
           return;
         }
-        console.error('Failed to fetch survey:', await response.text());
+        console.error('Failed to fetch survey', { status: response.status });
         setError('Failed to fetch survey details');
       }
     } catch (error) {
-      console.error('Error fetching survey:', error);
+      console.error('Error fetching survey', {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
       setError('An unexpected error occurred');
     } finally {
       setLoading(false);
@@ -706,7 +750,7 @@ const SurveyEdit: React.FC = () => {
     }
   };
 
-  const handleQuestionTypeChange = (type: 'qv' | 'likert' | 'text' | 'text_block' | 'approval' | 'selection') => {
+  const handleQuestionTypeChange = (type: 'qv' | 'qvplus' | 'likert' | 'text' | 'text_block' | 'approval' | 'selection') => {
     setQuestionType(type);
     
     // Reset the form with appropriate defaults based on type
@@ -716,6 +760,7 @@ const SurveyEdit: React.FC = () => {
           questionFormData.question || '',
           questionFormData.description || '',
           computeDefaultShowInstructionsForNewQvQuestion(),
+          surveySettings.locale,
         )
       );
     } else if (type === 'likert') {
@@ -726,7 +771,8 @@ const SurveyEdit: React.FC = () => {
         // Default to numeric 1–5 scale; tests expect this shape.
         scale: ['1', '2', '3', '4', '5'],
         minLabel: 'Strongly Disagree',
-        maxLabel: 'Strongly Agree'
+        maxLabel: 'Strongly Agree',
+        respondentResultsEnabled: false
       } as LikertQuestion);
     } else if (type === 'text') {
       const previous = questionFormData as Partial<TextQuestion>;
@@ -739,7 +785,8 @@ const SurveyEdit: React.FC = () => {
           previous.type === 'text' && typeof previous.maxLength === 'number'
             ? previous.maxLength
             : 500,
-        groupId: previous.type === 'text' ? previous.groupId : undefined
+        groupId: previous.type === 'text' ? previous.groupId : undefined,
+        respondentResultsEnabled: false
       } as TextQuestion);
     } else if (type === 'text_block') {
       const previous = questionFormData as Partial<TextBlockQuestion>;
@@ -749,6 +796,7 @@ const SurveyEdit: React.FC = () => {
         description: '',
         content: previous.type === 'text_block' ? previous.content || '' : '',
         newPage: previous.type === 'text_block' ? Boolean(previous.newPage) : false,
+        respondentResultsEnabled: false
       } as TextBlockQuestion);
     } else if (type === 'approval') {
       const previous = questionFormData as Partial<ApprovalQuestion>;
@@ -775,7 +823,8 @@ const SurveyEdit: React.FC = () => {
             : [
                 { optionName: '', description: '' },
                 { optionName: '', description: '' }
-              ]
+              ],
+        respondentResultsEnabled: false
       } as ApprovalQuestion);
     } else if (type === 'selection') {
       const previous = questionFormData as Partial<SelectionQuestion>;
@@ -814,6 +863,7 @@ const SurveyEdit: React.FC = () => {
                 { optionName: '', description: '' },
               ],
         groupId: previous.type === 'selection' ? previous.groupId : undefined,
+        respondentResultsEnabled: false
       } as SelectionQuestion);
     }
   };
@@ -831,6 +881,14 @@ const SurveyEdit: React.FC = () => {
     const numValue = name === 'totalCredits' || name === 'sampleOption' || name === 'maxLength'
       ? parseInt(value, 10) 
       : value;
+
+    if (name === 'respondentResultsEnabled') {
+      setQuestionFormData({
+        ...questionFormData,
+        respondentResultsEnabled: (e.target as HTMLInputElement).checked
+      } as QuestionTypes);
+      return;
+    }
     
     if (questionType === 'qv') {
       // Handle QS question settings
@@ -1121,7 +1179,7 @@ const SurveyEdit: React.FC = () => {
   };
 
   const handleEditQuestion = (question: any) => {
-    console.log('Editing question:', question);
+    debugLog('Editing question:', question);
     
     // Get the question ID - try both possible locations
     const questionId = question._id || (question._doc && question._doc._id);
@@ -1134,6 +1192,12 @@ const SurveyEdit: React.FC = () => {
     // Extract the basic properties common to all question types
     const questionText = question.question || (question._doc && question._doc.question) || '';
     const questionDesc = question.description || (question._doc && question._doc.description) || '';
+    const defaultRespondentResultsEnabled =
+      isParticipantResultsSupportedQuestionType(questionType);
+    const respondentResultsEnabled = getRespondentResultsEnabled(
+      question,
+      defaultRespondentResultsEnabled,
+    );
     
     // Handle different question types
     if (questionType === 'qv') {
@@ -1164,9 +1228,13 @@ const SurveyEdit: React.FC = () => {
           ...questionSetting,
           questionType: 'qv',
           version: questionSetting.version || 1,
-          sampleOption: questionSetting.sampleOption || 0
+          sampleOption: questionSetting.sampleOption || 0,
+          labelOverrides:
+            questionSetting.labelOverrides ||
+            makeDefaultQvLabelOverrides(surveySettings.locale),
         },
-        options: questionOptions
+        options: questionOptions,
+        respondentResultsEnabled
       };
       
       setQuestionFormData(formattedQuestion);
@@ -1183,7 +1251,8 @@ const SurveyEdit: React.FC = () => {
         description: questionDesc,
         scale,
         minLabel,
-        maxLabel
+        maxLabel,
+        respondentResultsEnabled
       };
       
       setQuestionFormData(formattedQuestion);
@@ -1210,7 +1279,8 @@ const SurveyEdit: React.FC = () => {
         description: questionDesc,
         multiline,
         maxLength,
-        groupId
+        groupId,
+        respondentResultsEnabled: false
       };
       
       setQuestionFormData(formattedQuestion);
@@ -1232,6 +1302,7 @@ const SurveyEdit: React.FC = () => {
         description: '',
         content,
         newPage,
+        respondentResultsEnabled: false
       };
 
       setQuestionFormData(formattedQuestion);
@@ -1263,6 +1334,7 @@ const SurveyEdit: React.FC = () => {
         randomizeOptions: randomize,
         maxApprovals,
         unlimitedApprovals,
+        respondentResultsEnabled,
       };
       setQuestionFormData(formattedQuestion);
     } else if (questionType === 'selection') {
@@ -1323,6 +1395,7 @@ const SurveyEdit: React.FC = () => {
         randomizeOptions,
         controlRuleThresholds,
         groupId,
+        respondentResultsEnabled,
       };
       setQuestionFormData(formattedQuestion);
     }
@@ -1334,15 +1407,37 @@ const SurveyEdit: React.FC = () => {
   
   const resetForm = () => {
     setQuestionType('qv');
-    setQuestionFormData(createDefaultQvQuestion('', '', computeDefaultShowInstructionsForNewQvQuestion()));
+    setQuestionFormData(createDefaultQvQuestion('', '', computeDefaultShowInstructionsForNewQvQuestion(), surveySettings.locale));
     setEditingQuestionId(null);
     setShowQuestionForm(false);
     setError(null);
   };
   
   // Survey settings handlers
-  const handleSurveySettingsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleSurveySettingsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (name === 'locale') {
+      const nextLocale = value as SurveyLocale;
+      setSurveySettings({
+        ...surveySettings,
+        locale: nextLocale
+      });
+      setQuestionFormData((prev) => {
+        if (prev.type !== 'qv') return prev;
+        return {
+          ...prev,
+          setting: {
+            ...prev.setting,
+            labelOverrides: reseedQvLabelOverridesForLocale(
+              prev.setting.labelOverrides,
+              nextLocale,
+              surveySettings.locale,
+            ),
+          },
+        } as QSQuestion;
+      });
+      return;
+    }
     setSurveySettings({
       ...surveySettings,
       [name]: value
@@ -1356,11 +1451,79 @@ const SurveyEdit: React.FC = () => {
       [name]: checked
     });
   };
+
+  const updateExistingQvAliasesForLocale = async (
+    nextLocale: SurveyLocale,
+    previousLocale: SurveyLocale,
+  ) => {
+    const currentSurvey = survey;
+    if (!currentSurvey) return;
+    const questions = Array.isArray(currentSurvey.questions) ? currentSurvey.questions : [];
+    const qvQuestions = questions.filter((question: any) => {
+      return resolveQuestionType(question) === 'qv';
+    });
+
+    await Promise.all(qvQuestions.map(async (question: any) => {
+      const questionId = question._id || (question._doc && question._doc._id);
+      if (!questionId) return;
+
+      const questionSetting = question.setting || (question._doc && question._doc.setting) || {
+        totalCredits: 100,
+        version: 1,
+        questionType: 'qv'
+      };
+      const questionOptions = Array.isArray(question.options)
+        ? question.options
+        : (question._doc && Array.isArray(question._doc.options)
+            ? question._doc.options
+            : []);
+      const payload = {
+        _id: questionId,
+        surveyId,
+        type: 'qv',
+        question: question.question || (question._doc && question._doc.question) || '',
+        description: question.description || (question._doc && question._doc.description) || '',
+        setting: {
+          ...questionSetting,
+          questionType: 'qv',
+          version: questionSetting.version || 1,
+          sampleOption: questionSetting.sampleOption || 0,
+          labelOverrides: reseedQvLabelOverridesForLocale(
+            questionSetting.labelOverrides,
+            nextLocale,
+            previousLocale,
+          ),
+        },
+        options: questionOptions,
+        respondentResultsEnabled: getRespondentResultsEnabled(
+          question,
+          isParticipantResultsSupportedQuestionType('qv'),
+        ),
+      };
+
+      const response = await protectedFetch(`${API_PREFIX}/protected/questions/qv/${questionId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update QV aliases for question ${questionId}`);
+      }
+    }));
+  };
   
   const saveSurveySettings = async () => {
     if (!survey) return;
     
     try {
+      const previousLocale = survey.settings.locale || 'en-US';
+      const localeChanged = previousLocale !== surveySettings.locale;
+      if (localeChanged) {
+        await updateExistingQvAliasesForLocale(surveySettings.locale, previousLocale);
+      }
       const response = await protectedFetch(`${API_PREFIX}/protected/surveys/${surveyId}`, {
         method: 'PUT',
         headers: {
@@ -1373,7 +1536,9 @@ const SurveyEdit: React.FC = () => {
             hasSKey: surveySettings.hasSKey,
             sKeyValue: surveySettings.sKeyValue,
             hasUKey: surveySettings.hasUKey,
-            isAvailable: surveySettings.isAvailable
+            isAvailable: surveySettings.isAvailable,
+            respondentsCanViewResults: surveySettings.respondentsCanViewResults,
+            locale: surveySettings.locale
           }
         })
       });
@@ -1390,7 +1555,9 @@ const SurveyEdit: React.FC = () => {
         setError(errorData.message || 'Failed to update survey settings');
       }
     } catch (error) {
-      console.error('Error updating survey settings:', error);
+      console.error('Error updating survey settings', {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
       setError('An unexpected error occurred');
     }
   };
@@ -1656,11 +1823,31 @@ const SurveyEdit: React.FC = () => {
             surveyId,
             type: 'qv'
           };
-          console.log('[DEBUG][SurveyEdit] Saving QV question', {
+          debugLog('[DEBUG][SurveyEdit] Saving QV question', {
             questionId: editingQuestionId,
             showInstructions: qvQuestion.setting?.showInstructions,
             setting: qvQuestion.setting,
           });
+          break;
+        }
+        case 'qvplus': {
+          apiEndpoint = '/protected/questions/qvplus';
+          // TODO: replace `as QSQuestion` with a dedicated QSPlusQuestion type once Phase D
+          // adds a designer UI that needs typed access to setting.rounds. The cast is safe
+          // for now because TS casts are erased at runtime — the spread below still copies
+          // setting.rounds out of the form data and sends it to the backend.
+          const qvPlusQuestion = questionFormData as QSQuestion;
+          apiData = {
+            ...qvPlusQuestion,
+            surveyId,
+            type: 'qvplus',
+            // Force setting.questionType to match — the form may be seeded from QV
+            // defaults ('qv'), and the backend DTO rejects a mismatch (@Matches('qvplus')).
+            setting: {
+              ...(qvPlusQuestion.setting || {}),
+              questionType: 'qvplus',
+            },
+          };
           break;
         }
         case 'likert': {
@@ -1691,6 +1878,7 @@ const SurveyEdit: React.FC = () => {
             surveyId,
             content: textBlockQuestion.content,
             newPage: Boolean(textBlockQuestion.newPage),
+            respondentResultsEnabled: false,
           };
           break;
         }
@@ -1711,7 +1899,9 @@ const SurveyEdit: React.FC = () => {
                 ? approvalQuestion.maxApprovals
                 : null,
             unlimitedApprovals: approvalQuestion.unlimitedApprovals === true,
-            options: approvalQuestion.options || []
+            options: approvalQuestion.options || [],
+            respondentResultsEnabled:
+              approvalQuestion.respondentResultsEnabled === true
           };
           break;
         }
@@ -1745,6 +1935,8 @@ const SurveyEdit: React.FC = () => {
                 : undefined,
             options: selectionQuestion.options || [],
             groupId: selectionQuestion.groupId,
+            respondentResultsEnabled:
+              selectionQuestion.respondentResultsEnabled === true
           };
           break;
         }
@@ -1762,6 +1954,8 @@ const SurveyEdit: React.FC = () => {
         const updateEndpoint =
           questionType === 'qv'
             ? `/protected/questions/qv/${editingQuestionId}`
+            : questionType === 'qvplus'
+            ? `/protected/questions/qvplus/${editingQuestionId}`
             : questionType === 'likert'
             ? `/protected/questions/likert/${editingQuestionId}`
             : questionType === 'text_block'
@@ -1801,7 +1995,9 @@ const SurveyEdit: React.FC = () => {
         setError(errorData.message || 'Failed to save question');
       }
     } catch (error) {
-      console.error('Error saving question:', error);
+      console.error('Error saving question', {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
       setError('An unexpected error occurred. Please try again.');
     } finally {
       setSavingQuestion(false);
@@ -1834,7 +2030,9 @@ const SurveyEdit: React.FC = () => {
         setError(errorData.message || 'Failed to delete question');
       }
     } catch (error) {
-      console.error('Error deleting question:', error);
+      console.error('Error deleting question', {
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
       setError('An unexpected error occurred. Please try again.');
     }
   };
@@ -1895,6 +2093,22 @@ const SurveyEdit: React.FC = () => {
     }
     return parts.join(' / ');
   })();
+  const surveyRespondentResultsOn = editingSurveySettings
+    ? surveySettings.respondentsCanViewResults
+    : survey?.settings?.respondentsCanViewResults !== false;
+  const hasParticipantResultsEnabledQuestion = (survey?.questions ?? []).some((question) => {
+    const type = resolveQuestionType(question);
+    return (
+      isParticipantResultsSupportedQuestionType(type) &&
+      getRespondentResultsEnabled(question, true)
+    );
+  });
+  const showNoParticipantResultsWarning =
+    surveyRespondentResultsOn && !hasParticipantResultsEnabledQuestion;
+  const noParticipantResultsWarningMessage =
+    'Participant results are enabled for the survey, but no supported questions are selected for participant results.';
+  const currentQuestionSupportsParticipantResults =
+    isParticipantResultsSupportedQuestionType(questionType);
 
   return (
     <AppShell
@@ -1916,7 +2130,12 @@ const SurveyEdit: React.FC = () => {
           </button>
         ),
         actions: auth.isAuthenticated ? (
-          <UserMenu email={auth.user?.email} onLogout={handleLogout} />
+          <UserMenu
+            email={auth.user?.email}
+            onLogout={handleLogout}
+            onSettings={() => navigate('/settings')}
+            {...accountAvatarMenuProps}
+          />
         ) : undefined,
       }}
     >
@@ -2055,6 +2274,16 @@ const SurveyEdit: React.FC = () => {
                   >
                     Unique Key
                   </span>
+
+                  <span
+                    className={
+                      surveyRespondentResultsOn
+                        ? 'status-chip status-chip-key-on'
+                        : 'status-chip status-chip-key-off'
+                    }
+                  >
+                    Participant Results
+                  </span>
                 </div>
               </div>
 
@@ -2066,6 +2295,12 @@ const SurveyEdit: React.FC = () => {
                       {survey.settings.sKeyValue || 'Not set'}
                     </span>
                   </div>
+                </div>
+              )}
+
+              {showNoParticipantResultsWarning && (
+                <div className="settings-warning" role="status">
+                  {noParticipantResultsWarningMessage}
                 </div>
               )}
             </>
@@ -2107,6 +2342,42 @@ const SurveyEdit: React.FC = () => {
                   />
                   Make survey available
                 </label>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="locale">Survey Language</label>
+                <select
+                  id="locale"
+                  name="locale"
+                  value={surveySettings.locale}
+                  onChange={handleSurveySettingsChange}
+                >
+                  <option value="en-US">English (US)</option>
+                  <option value="zh-TW">繁體中文</option>
+                </select>
+                <p className="setting-help-text">
+                  Applies to respondent-facing QV workflow text and default QV aliases.
+                </p>
+              </div>
+
+              <div className="form-group checkbox-group">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="respondentsCanViewResults"
+                    checked={surveySettings.respondentsCanViewResults}
+                    onChange={handleSettingsCheckboxChange}
+                  />
+                  Show selected question results after submission?
+                </label>
+                <p className="setting-help-text">
+                  Participants only see results for questions individually enabled in the question editor.
+                </p>
+                {showNoParticipantResultsWarning && (
+                  <p className="settings-warning" role="status">
+                    {noParticipantResultsWarningMessage}
+                  </p>
+                )}
               </div>
               
               <div className="form-group checkbox-group">
@@ -2305,14 +2576,58 @@ const SurveyEdit: React.FC = () => {
                         name="content"
                         value={(questionFormData as TextBlockQuestion).content || ''}
                         onChange={handleQuestionInputChange}
-                        placeholder="Enter HTML content for this text block"
+                        placeholder="Enter Markdown content for this text block"
                         required
                       />
                       <small className="setting-help-text">
-                        Basic HTML is allowed (headings, paragraphs, lists, links, images).
+                        Markdown is supported, and basic HTML is allowed for legacy content.
                       </small>
                     </div>
                   )}
+                </div>
+
+                <div
+                  className={`participant-results-setting ${currentQuestionSupportsParticipantResults ? '' : 'participant-results-setting-disabled'}`}
+                  title={
+                    currentQuestionSupportsParticipantResults
+                      ? undefined
+                      : PARTICIPANT_RESULTS_UNAVAILABLE_MESSAGE
+                  }
+                >
+                  <div className="text-setting-row">
+                    <div className="text-setting-label">
+                      <strong>Show this question in participant results</strong>
+                      <br />
+                      <span className="setting-help-text">
+                        Participants only see this after submission when survey-level results are enabled.
+                      </span>
+                      {!currentQuestionSupportsParticipantResults && (
+                        <span className="setting-help-text participant-results-unavailable">
+                          {PARTICIPANT_RESULTS_UNAVAILABLE_MESSAGE}
+                        </span>
+                      )}
+                    </div>
+                    <label className="toggle text-setting-control">
+                      <input
+                        type="checkbox"
+                        name="respondentResultsEnabled"
+                        aria-label="Show this question in participant results"
+                        checked={
+                          currentQuestionSupportsParticipantResults &&
+                          questionFormData.respondentResultsEnabled === true
+                        }
+                        onChange={handleSettingChange}
+                        disabled={!currentQuestionSupportsParticipantResults}
+                        className="toggle-input"
+                        title={
+                          currentQuestionSupportsParticipantResults
+                            ? undefined
+                            : PARTICIPANT_RESULTS_UNAVAILABLE_MESSAGE
+                        }
+                      />
+                      <span className="toggle-slider" />
+                    </label>
+                  </div>
                 </div>
 
                 {/* Question Group Selection - Only for Likert, Text, and Selection questions */}
@@ -2447,6 +2762,98 @@ const SurveyEdit: React.FC = () => {
 	                          <span className="toggle-slider" />
 	                        </label>
 	                      </div>
+
+                      <div className="text-settings-section">
+                        <h4 className="settings-section-title">QV Display Aliases</h4>
+                        <div className="setting-help-text">
+                          Internal response values stay unchanged; these labels are only shown to respondents.
+                        </div>
+                        {(() => {
+                          const qvQuestion = questionFormData as QSQuestion;
+                          const defaults = makeDefaultQvLabelOverrides(surveySettings.locale);
+                          const overrides = qvQuestion.setting.labelOverrides ?? {};
+                          const aliases = {
+                            ...defaults,
+                            ...overrides,
+                            binLabels: {
+                              ...defaults.binLabels,
+                              ...(overrides.binLabels ?? {}),
+                            },
+                          };
+                          const updateAlias = (key: keyof QvLabelOverrides, value: string) => {
+                            setQuestionFormData({
+                              ...qvQuestion,
+                              setting: {
+                                ...qvQuestion.setting,
+                                labelOverrides: {
+                                  ...aliases,
+                                  [key]: value,
+                                },
+                              },
+                            } as QSQuestion);
+                          };
+                          const updateBinAlias = (bin: 'Positive' | 'Neutral' | 'Negative' | 'Undecided' | 'Skip', value: string) => {
+                            setQuestionFormData({
+                              ...qvQuestion,
+                              setting: {
+                                ...qvQuestion.setting,
+                                labelOverrides: {
+                                  ...aliases,
+                                  binLabels: {
+                                    ...aliases.binLabels,
+                                    [bin]: value,
+                                  },
+                                },
+                              },
+                            } as QSQuestion);
+                          };
+                          return (
+                            <>
+                              <div className="text-setting-row">
+                                <label className="text-setting-label" htmlFor="qvVotePositive">Positive vote unit</label>
+                                <input id="qvVotePositive" type="text" maxLength={80} value={aliases.votePositive || ''} onChange={(e) => updateAlias('votePositive', e.target.value)} />
+                              </div>
+                              <div className="text-setting-row">
+                                <label className="text-setting-label" htmlFor="qvVoteNegative">Negative vote unit</label>
+                                <input id="qvVoteNegative" type="text" maxLength={80} value={aliases.voteNegative || ''} onChange={(e) => updateAlias('voteNegative', e.target.value)} />
+                              </div>
+                              <div className="text-setting-row">
+                                <label className="text-setting-label" htmlFor="qvVoteNone">No-vote label</label>
+                                <input id="qvVoteNone" type="text" maxLength={80} value={aliases.voteNone || ''} onChange={(e) => updateAlias('voteNone', e.target.value)} />
+                              </div>
+                              <div className="text-setting-row">
+                                <label className="text-setting-label" htmlFor="qvSortByVotes">Sort button label</label>
+                                <input id="qvSortByVotes" type="text" maxLength={80} value={aliases.sortByVotes || ''} onChange={(e) => updateAlias('sortByVotes', e.target.value)} />
+                              </div>
+                              <div className="text-setting-row">
+                                <label className="text-setting-label" htmlFor="qvLeanPrefix">Lean prefix</label>
+                                <input id="qvLeanPrefix" type="text" maxLength={80} value={aliases.leanPrefix || ''} onChange={(e) => updateAlias('leanPrefix', e.target.value)} />
+                              </div>
+                              {(['Positive', 'Neutral', 'Negative', 'Undecided', 'Skip'] as const).map((bin) => (
+                                <div className="text-setting-row" key={bin}>
+                                  <label className="text-setting-label" htmlFor={`qvBin${bin}`}>{bin} bin label</label>
+                                  <input id={`qvBin${bin}`} type="text" maxLength={80} value={aliases.binLabels?.[bin] || ''} onChange={(e) => updateBinAlias(bin, e.target.value)} />
+                                </div>
+                              ))}
+                              <button
+                                type="button"
+                                className="secondary-btn"
+                                onClick={() => {
+                                  setQuestionFormData({
+                                    ...qvQuestion,
+                                    setting: {
+                                      ...qvQuestion.setting,
+                                      labelOverrides: makeDefaultQvLabelOverrides(surveySettings.locale),
+                                    },
+                                  } as QSQuestion);
+                                }}
+                              >
+                                Reset aliases to survey language defaults
+                              </button>
+                            </>
+                          );
+                        })()}
+                      </div>
 	                    </div>
 	                  </>
 	                )}

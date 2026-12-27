@@ -16,8 +16,13 @@ export class SurveySettings {
 
   @Prop()
   isAvailable: boolean;
+
+  @Prop()
+  respondentsCanViewResults?: boolean;
+
+  @Prop()
+  locale?: string;
 }
 
-export const SurveySettingsSchema = SchemaFactory.createForClass(
-  SurveySettings,
-);
+export const SurveySettingsSchema =
+  SchemaFactory.createForClass(SurveySettings);

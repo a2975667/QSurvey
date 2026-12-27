@@ -12,6 +12,11 @@ describe('SurveysService.getSurveyResults', () => {
   let surveyModel: any;
   let questionModel: any;
   let qvQuestionModel: any;
+  let approvalQuestionModel: any;
+  let selectionQuestionModel: any;
+  let likertQuestionModel: any;
+  let textInputQuestionModel: any;
+  let textBlockQuestionModel: any;
   let surveyResponseModel: any;
   let usersService: any;
   let coreService: any;
@@ -32,6 +37,11 @@ describe('SurveysService.getSurveyResults', () => {
 
     questionModel = {};
     qvQuestionModel = {};
+    approvalQuestionModel = {};
+    selectionQuestionModel = {};
+    likertQuestionModel = {};
+    textInputQuestionModel = {};
+    textBlockQuestionModel = {};
 
     surveyResponseModel = {
       aggregate: jest.fn(),
@@ -52,6 +62,11 @@ describe('SurveysService.getSurveyResults', () => {
       surveyModel,
       questionModel,
       qvQuestionModel,
+      approvalQuestionModel,
+      selectionQuestionModel,
+      likertQuestionModel,
+      textInputQuestionModel,
+      textBlockQuestionModel,
       surveyResponseModel,
       usersService,
       coreService,
@@ -172,16 +187,34 @@ describe('SurveysService.getSurveyResults', () => {
     const rawPipeline = surveyResponseModel.aggregate.mock.calls[2][0];
 
     // Find a $match stage that enforces optionId in allowed list
-    const hasMatchInTotals = totalsPipeline.some(
-      (stage: any) =>
-        stage?.$match?.['questionResponse.responseContent.votes.optionId']?.$in,
+    const hasMatchInTotals = totalsPipeline.some((stage: any) =>
+      stage?.$match?.['questionResponse.responseContent.votes.optionId']?.$in,
     );
-    const hasMatchInRaw = rawPipeline.some(
-      (stage: any) =>
-        stage?.$match?.['questionResponse.responseContent.votes.optionId']?.$in,
+    const hasMatchInRaw = rawPipeline.some((stage: any) =>
+      stage?.$match?.['questionResponse.responseContent.votes.optionId']?.$in,
     );
     expect(hasMatchInTotals).toBe(true);
     expect(hasMatchInRaw).toBe(true);
+  });
+
+  it('scopes results to sKey when one is supplied', async () => {
+    surveyResponseModel.aggregate
+      .mockReturnValueOnce({ exec: () => Promise.resolve([]) })
+      .mockReturnValueOnce({ exec: () => Promise.resolve([{ count: 0 }]) })
+      .mockReturnValueOnce({ exec: () => Promise.resolve([]) });
+
+    await service.getSurveyResults(userId, [Role.Designer], surveyId, {
+      questionId,
+    } as any, { sKey: 'session-1' });
+
+    const totalsPipeline = surveyResponseModel.aggregate.mock.calls[0][0];
+    expect(totalsPipeline[0]).toEqual(
+      expect.objectContaining({
+        $match: expect.objectContaining({
+          sKey: 'session-1',
+        }),
+      }),
+    );
   });
 
   it('throws for non-collaborators without admin role', async () => {
