@@ -11,6 +11,7 @@ import { UpdateUserDto } from 'src/users/dtos/updateUser.dto';
 import { UsersService } from 'src/users/users.service';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
@@ -55,6 +56,12 @@ import {
 import { SurveyResultsQueryDto } from './dtos/surveyResultsQuery.dto';
 import { QuestionResultsQueryDto } from 'src/questions/dtos/questionResultsQuery.dto';
 import { debugLog, debugLogLazy } from 'src/config/runtime-flags';
+import {
+  isSurveyTemplateId,
+  normalizeSurveyTemplateId,
+} from './survey-template.config';
+
+const MAX_SURVEYS_PER_ACCOUNT = 50;
 
 type DecodedCursor = {
   date: Date;
@@ -106,17 +113,8 @@ export class SurveysService {
       throw new BadRequestException('Invalid user');
     }
 
-    // Return all surveys where the user is a collaborator
-    // Be tolerant of legacy data that stored collaborators as strings by matching both types using aggregation ($expr avoids Mongoose casting)
-    const uidStr = userId && (userId as any).toString ? (userId as any).toString() : String(userId);
-    const uidObj = (userId instanceof Types.ObjectId) ? userId : (Types.ObjectId.isValid(uidStr) ? new Types.ObjectId(uidStr) : null);
-
-    const matchStage: any = {
-      $or: [
-        ...(uidObj ? [{ collaborators: uidObj }] : []), // match ObjectId entries when possible
-        { $expr: { $in: [uidStr, '$collaborators'] } },  // match legacy string entries exactly
-      ],
-    };
+    const uidStr = userId.toString();
+    const matchStage = this.surveyMembershipMatch(userId);
 
     const results = await this.surveyModel.aggregate([{ $match: matchStage }]).exec();
     const asObjIdCount = await this.surveyModel.countDocuments({ collaborators: userId }).exec();
@@ -147,6 +145,43 @@ export class SurveysService {
       }
     }
     return results;
+  }
+
+  private surveyMembershipMatch(userId: Types.ObjectId | string) {
+    const uidStr = userId.toString();
+    const uidObj = this.ensureObjectId(uidStr, 'userId');
+    // Match the same collaborator projects shown in the designer, including
+    // legacy string IDs, without Mongoose casting those strings to ObjectIds.
+    return {
+      $or: [
+        { collaborators: uidObj },
+        { $expr: { $in: [uidStr, '$collaborators'] } },
+      ],
+    };
+  }
+
+  private async assertSurveyCreationAllowed(userId: Types.ObjectId | string) {
+    const userObjectId = this.ensureObjectId(userId.toString(), 'userId');
+    const user = await this.coreService.getUserById(userObjectId);
+    if (!user) {
+      throw new BadRequestException('Invalid user');
+    }
+    // Read the persisted role rather than accepting a DTO or cached JWT role
+    // as authority for the quota exemption. No role is granted here.
+    if (Array.isArray(user.roles) && user.roles.includes(Role.Admin)) {
+      return;
+    }
+    const counts = await this.surveyModel.aggregate([
+      { $match: this.surveyMembershipMatch(userObjectId) },
+      { $count: 'total' },
+    ]).exec();
+    if ((counts[0]?.total ?? 0) >= MAX_SURVEYS_PER_ACCOUNT) {
+      // A quota rejection is a resource conflict, not an authentication failure:
+      // the frontend's protected fetch logs out on HTTP 403.
+      throw new ConflictException(
+        `Max surveys reached (${MAX_SURVEYS_PER_ACCOUNT})`,
+      );
+    }
   }
 
   async getAllSurveysAdmin(): Promise<Survey[] | undefined> {
@@ -1388,6 +1423,7 @@ export class SurveysService {
     userId: Types.ObjectId,
     createSurveyDto: CreateSurveyDto,
   ): Promise<Survey> {
+    await this.assertSurveyCreationAllowed(userId);
     debugLog('[SurveysService] createNewSurvey called', { userId: userId?.toString(), title: createSurveyDto?.title });
     const createdSurvey = new this.surveyModel({
       ...createSurveyDto,
@@ -1406,6 +1442,47 @@ export class SurveysService {
     userId: Types.ObjectId | string,
     roles: Role[] = [],
     surveyIdParam: string,
+  ): Promise<{ _id: Types.ObjectId }> {
+    return this.cloneSurveyInternal(userId, roles, surveyIdParam, {
+      requireCollaborator: true,
+      forceRequesterCollaborator: false,
+      titleSuffix: 'Cloned',
+    });
+  }
+
+  async cloneSurveyTemplate(
+    userId: Types.ObjectId | string,
+    roles: Role[] = [],
+    templateIdParam: string,
+  ): Promise<{ _id: Types.ObjectId }> {
+    const canCloneTemplate =
+      Array.isArray(roles) &&
+      (roles.includes(Role.Admin) || roles.includes(Role.Designer));
+    if (!canCloneTemplate) {
+      throw new ForbiddenException(
+        'You do not have access to clone survey templates',
+      );
+    }
+    if (!isSurveyTemplateId(templateIdParam)) {
+      throw new ForbiddenException('This survey is not an approved template');
+    }
+    const normalizedTemplateId = normalizeSurveyTemplateId(templateIdParam);
+    return this.cloneSurveyInternal(userId, roles, normalizedTemplateId, {
+      requireCollaborator: false,
+      forceRequesterCollaborator: true,
+      titleSuffix: 'Template',
+    });
+  }
+
+  private async cloneSurveyInternal(
+    userId: Types.ObjectId | string,
+    roles: Role[] = [],
+    surveyIdParam: string,
+    options: {
+      requireCollaborator: boolean;
+      forceRequesterCollaborator: boolean;
+      titleSuffix: string;
+    },
   ): Promise<{ _id: Types.ObjectId }> {
     const userIdStr = this.normalizeIdToString(userId, 'userId');
     const userObjectId = this.ensureObjectId(userIdStr, 'userId');
@@ -1427,9 +1504,11 @@ export class SurveysService {
       userObjectId,
     );
 
-    if (!isAdmin && !isCollaborator) {
+    if (options.requireCollaborator && !isAdmin && !isCollaborator) {
       throw new ForbiddenException('You do not have access to this survey');
     }
+
+    await this.assertSurveyCreationAllowed(userObjectId);
 
     const sourceQuestionIds = Array.isArray(sourceSurvey.questions)
       ? sourceSurvey.questions.map((questionId: any) =>
@@ -1463,6 +1542,10 @@ export class SurveysService {
             sourceSurvey,
             userObjectId,
             clonedQuestionIds,
+            {
+              forceRequesterCollaborator: options.forceRequesterCollaborator,
+              titleSuffix: options.titleSuffix,
+            },
           );
           const clonedSurvey = await this.createDocumentWithSession(
             this.surveyModel,
@@ -1484,6 +1567,10 @@ export class SurveysService {
           userObjectId,
           sourceQuestionIds,
           sourceQuestionsById,
+          {
+            forceRequesterCollaborator: options.forceRequesterCollaborator,
+            titleSuffix: options.titleSuffix,
+          },
         );
       }
     } finally {
@@ -1517,8 +1604,25 @@ export class SurveysService {
   ) {
     const userInfo = await this.coreService.getUserById(userId);
     if (await this.coreLogicService.validateUserAccessBySurveyId(userInfo, surveyId)) {
+      const allowedUpdate: Partial<UpdateSurveyDto> = {};
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'title')) {
+        allowedUpdate.title = updateSurveyDto.title;
+      }
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'description')) {
+        allowedUpdate.description = updateSurveyDto.description;
+      }
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'isPinned')) {
+        allowedUpdate.isPinned = updateSurveyDto.isPinned;
+      }
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'tags')) {
+        allowedUpdate.tags = updateSurveyDto.tags;
+      }
+      if (Object.prototype.hasOwnProperty.call(updateSurveyDto, 'settings')) {
+        allowedUpdate.settings = updateSurveyDto.settings;
+      }
+
       return await this.surveyModel
-        .findByIdAndUpdate(surveyId, updateSurveyDto, { returnOriginal: false })
+        .findByIdAndUpdate(surveyId, allowedUpdate, { returnOriginal: false })
         .exec();
     }
   }
@@ -3306,20 +3410,27 @@ export class SurveysService {
     sourceSurvey: any,
     userObjectId: Types.ObjectId,
     clonedQuestionIds: Types.ObjectId[],
+    options: {
+      forceRequesterCollaborator?: boolean;
+      titleSuffix?: string;
+    } = {},
   ) {
     const normalizedCollaborators = this.normalizeCollaboratorIds(
       sourceSurvey.collaborators,
       false,
     );
+    const collaborators = options.forceRequesterCollaborator
+      ? [userObjectId]
+      : normalizedCollaborators.length > 0
+        ? normalizedCollaborators
+        : [userObjectId];
+    const titleSuffix = options.titleSuffix || 'Cloned';
     return {
-      title: `${sourceSurvey.title} (Cloned)`,
+      title: `${sourceSurvey.title} (${titleSuffix})`,
       description: sourceSurvey.description,
       tags: Array.isArray(sourceSurvey.tags) ? [...sourceSurvey.tags] : [],
       settings: this.deepCloneData(sourceSurvey.settings),
-      collaborators:
-        normalizedCollaborators.length > 0
-          ? normalizedCollaborators
-          : [userObjectId],
+      collaborators,
       questions: clonedQuestionIds,
     };
   }
@@ -3329,6 +3440,10 @@ export class SurveysService {
     userObjectId: Types.ObjectId,
     sourceQuestionIds: Types.ObjectId[],
     sourceQuestionsById: Map<string, any>,
+    options: {
+      forceRequesterCollaborator?: boolean;
+      titleSuffix?: string;
+    } = {},
   ) {
     const clonedQuestionIds: Types.ObjectId[] = [];
     let clonedSurveyId: Types.ObjectId | null = null;
@@ -3343,6 +3458,7 @@ export class SurveysService {
         sourceSurvey,
         userObjectId,
         createdQuestionIds,
+        options,
       );
       const clonedSurvey = await this.createDocumentWithoutSession(
         this.surveyModel,
@@ -3575,7 +3691,7 @@ export class SurveysService {
         await this.usersService.updateUserbyId(uid, updateUserDto);
       }),
     );
-    return await this.surveyModel.findByIdAndRemove(surveyId).exec();
+    return await this.surveyModel.findByIdAndDelete(surveyId).exec();
   }
 }
 type QuestionResultPayload = {

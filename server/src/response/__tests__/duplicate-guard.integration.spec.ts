@@ -133,7 +133,7 @@ const createQuestionResponseModel = (
     },
   }));
 
-  ctor.findByIdAndRemove = jest.fn((id: string) => ({
+  ctor.findByIdAndDelete = jest.fn((id: string) => ({
     exec: async () => {
       const existing = store.get(id);
       store.delete(id);

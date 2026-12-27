@@ -15,15 +15,17 @@ import {
   resetUnifiedResponses,
   seedApprovalQuestion,
   seedQvQuestion,
+  seedQvPlusQuestion,
   qvSetBinsConfig,
   startSurveySession,
 } from '../../features/unifiedResponsesSlice';
 import { completeSurveySubmission, SubmitApprovalQuestionResult, SubmitQvQuestionResult } from '../../components/QsNavBar/submission';
 import { IQuestion } from '../../types/coreTypes';
-import { IBackendQsOptions } from '../../types/backendTypes';
+import { IBackendQsOptions, IBackendQVPlusSetting } from '../../types/backendTypes';
 import { MdExitToApp } from 'react-icons/md';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { debugLog } from '../../utils/debugLog';
+import { resolveQvLabels } from '../../i18n/qvLabels';
 
 // Define survey styles and input types
 type SurveyStyle = "text" | "interactive";
@@ -249,7 +251,7 @@ const SurveyView = () => {
     const result: Segment[] = [];
     orderedQuestions.forEach((q) => {
       const qType: SegmentType =
-        (q?.type ?? 'qv') === 'qv'
+        (q?.type ?? 'qv') === 'qv' || q?.type === 'qvplus'
           ? 'qv'
           : (q?.type ?? '') === 'approval'
             ? 'approval'
@@ -287,6 +289,14 @@ const SurveyView = () => {
   const seededQuestionsRef = useRef<Set<string>>(new Set());
   const seededApprovalQuestionsRef = useRef<Set<string>>(new Set());
   const activeSegment = segments[activeSegmentIndex];
+
+  // Whenever we move to a new page or segment, scroll back to the top so the
+  // next page starts at the beginning instead of inheriting the previous
+  // page's scroll position.
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [activeSegmentIndex, activeNonQvPageIndex]);
+
   const hasNonQVQuestions = segments.some((segment) => segment.type === 'nonQv');
   const hasQVQuestions = segments.some((segment) => segment.type === 'qv');
   const hasApprovalQuestions = segments.some((segment) => segment.type === 'approval');
@@ -298,6 +308,10 @@ const SurveyView = () => {
   const hasNextNonQvPage = activeNonQvPageIndex < nonQvPages.length - 1;
   const hasPreviousNonQvPage = activeNonQvPageIndex > 0;
   const hasNextSegment = activeSegmentIndex < segments.length - 1;
+  const surveyLabels = useMemo(
+    () => resolveQvLabels(metadata.locale),
+    [metadata.locale],
+  );
   const nonQvPrimaryActionLabel =
     hasNextNonQvPage || hasNextSegment ? 'Next' : 'Submit Responses';
 
@@ -382,9 +396,11 @@ const SurveyView = () => {
     }
 
     const questionItems: IQuestion[] = Object.values(questions.byId ?? {});
-    const qvItems = questionItems.filter((q) => (q.type ?? 'qv') === 'qv');
+    const qvOrQvPlusItems = questionItems.filter(
+      (q) => (q.type ?? 'qv') === 'qv' || q.type === 'qvplus',
+    );
 
-    qvItems.forEach((question) => {
+    qvOrQvPlusItems.forEach((question) => {
       const questionId = resolveQuestionId(question);
       if (!questionId) return;
 
@@ -393,7 +409,7 @@ const SurveyView = () => {
       }
 
       const existing = unifiedState.byQuestionId?.[questionId];
-      if (existing && existing.type === 'qv') {
+      if (existing && (existing.type === 'qv' || existing.type === 'qvplus')) {
         seededQuestionsRef.current.add(questionId);
         return;
       }
@@ -420,14 +436,33 @@ const SurveyView = () => {
       const userDefined = ['Positive', 'Neutral', 'Negative'];
       const categoriesOrder = ['Undecided', ...userDefined, 'Skip'];
 
-      dispatch(
-        seedQvQuestion({
-          questionId,
-          totalCredits: resolveTotalCredits(question),
-          categories: categoriesOrder,
-          options: optionsPayload,
-        }),
-      );
+      if (question.type === 'qvplus') {
+        const qvPlusSetting = (question as any).setting as
+          | IBackendQVPlusSetting
+          | undefined;
+        const rounds = (qvPlusSetting?.rounds ?? []).map((r) => ({
+          roundId: r.roundId,
+          followupIds: r.followupQuestions.map((fu) => fu.followupId),
+        }));
+        dispatch(
+          seedQvPlusQuestion({
+            questionId,
+            totalCredits: resolveTotalCredits(question),
+            categories: categoriesOrder,
+            options: optionsPayload,
+            rounds,
+          }),
+        );
+      } else {
+        dispatch(
+          seedQvQuestion({
+            questionId,
+            totalCredits: resolveTotalCredits(question),
+            categories: categoriesOrder,
+            options: optionsPayload,
+          }),
+        );
+      }
 
       dispatch(
         qvSetBinsConfig({
@@ -530,11 +565,11 @@ const SurveyView = () => {
             onClick={() => navigate('/')}
           >
             <MdExitToApp className="survey-exit-button-icon" />
-            <span>Exit survey</span>
+            <span>{surveyLabels.text.exitSurvey}</span>
           </button>
         </div>
         <div className="loading-content">
-          <div>Loading survey...</div>
+          <div>{surveyLabels.text.loadingSurvey}</div>
         </div>
       </div>
     );
@@ -795,7 +830,7 @@ const SurveyView = () => {
           onClick={() => navigate('/')}
         >
           <MdExitToApp className="survey-exit-button-icon" />
-          <span>Exit survey</span>
+          <span>{surveyLabels.text.exitSurvey}</span>
         </button>
       </div>
 
@@ -808,6 +843,7 @@ const SurveyView = () => {
           hasNextModuleAfterQv={Boolean(segments.slice(activeSegmentIndex + 1).length)}
           questionIds={activeSegment.questionIds}
           showInstructions={qvModuleShowInstructions}
+          surveyLocale={metadata.locale}
         />
       )}
 

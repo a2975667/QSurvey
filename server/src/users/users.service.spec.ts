@@ -12,7 +12,7 @@ const createUserModelMock = () => {
   mock.find = jest.fn().mockReturnValue({ exec: jest.fn() });
   mock.findOne = jest.fn().mockReturnValue({ exec: jest.fn() });
   mock.findByIdAndUpdate = jest.fn().mockReturnValue({ exec: jest.fn() });
-  mock.findByIdAndRemove = jest.fn().mockReturnValue({ exec: jest.fn() });
+  mock.findByIdAndDelete = jest.fn().mockReturnValue({ exec: jest.fn() });
 
   return mock;
 };

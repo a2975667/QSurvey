@@ -1,6 +1,7 @@
 import { IQsOption, IQuestion } from "../../../types/coreTypes";
 import { QuestionPrompt, QuestionTitle } from "../../../components/QuestionInfo/questionPrompt";
 import Category from "../../../components/Category";
+import { resolveQvLabels, ResolvedQvLabels } from "../../../i18n/qvLabels";
 // import Summary from "../../../components/Summary";
 
 interface VotingViewProps {
@@ -14,6 +15,13 @@ interface VotingViewProps {
   style: string;
   inputType?: "wheel" | "dropdown";
   onPreviousClick?: () => void; // Make optional with '?'
+  qvLabels?: ResolvedQvLabels;
+  restrictVoteByCategory?: boolean;
+  markOverBudgetVotes?: boolean;
+  // QVPlus round 2+: when provided, shows a button that restores this round's
+  // votes/grouping to the previous round's snapshot. Omitted (undefined) when
+  // restore isn't available, so the button simply doesn't render.
+  onRestorePreviousRound?: () => void;
 }
 
 const VotingView: React.FC<VotingViewProps> = ({
@@ -26,8 +34,12 @@ const VotingView: React.FC<VotingViewProps> = ({
   currCost,
   style,
   inputType = "dropdown",
-  onPreviousClick,
+  qvLabels,
+  restrictVoteByCategory = false,
+  markOverBudgetVotes = false,
+  onRestorePreviousRound,
 }) => {
+  const labels = qvLabels || resolveQvLabels();
   return (
     <div className="Container container-width-limited">
       <div className="container-width-80 title-bar">
@@ -39,8 +51,17 @@ const VotingView: React.FC<VotingViewProps> = ({
         <QuestionPrompt question={question} instructions={false} />
 
         <p className="organize-instructions">
-          You have {totalCredits} credits to distribute. You can vote on each option by clicking the dropdown menu when you hover over the option.
+          {labels.text.votingInstruction(totalCredits)}
         </p>
+        {onRestorePreviousRound && (
+          <button
+            type="button"
+            className="restore-previous-round-button"
+            onClick={onRestorePreviousRound}
+          >
+            {labels.text.restorePreviousRound}
+          </button>
+        )}
       </div>
       <Category
         questionId={questionId}
@@ -52,6 +73,9 @@ const VotingView: React.FC<VotingViewProps> = ({
         currCost={currCost}
         style={style}
         inputType={inputType}
+        qvLabels={labels}
+        restrictVoteByCategory={restrictVoteByCategory}
+        markOverBudgetVotes={markOverBudgetVotes}
       />
       {/* <div className="container-narrow"> */}
         {/* <Summary

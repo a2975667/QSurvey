@@ -23,7 +23,7 @@ import { SurveysService } from './surveys.service';
 
 const createModelMock = () => ({
   find: jest.fn().mockReturnValue({ exec: jest.fn() }),
-  aggregate: jest.fn().mockReturnValue({ exec: jest.fn() }),
+  aggregate: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
   countDocuments: jest.fn().mockReturnValue({ exec: jest.fn() }),
   findById: jest.fn().mockReturnValue({
     lean: jest
@@ -33,6 +33,7 @@ const createModelMock = () => ({
   }),
   findOne: jest.fn().mockReturnValue({ exec: jest.fn() }),
   findOneAndUpdate: jest.fn().mockReturnValue({ exec: jest.fn() }),
+  findByIdAndUpdate: jest.fn().mockReturnValue({ exec: jest.fn() }),
   updateOne: jest.fn().mockReturnValue({ exec: jest.fn() }),
   findByIdAndDelete: jest.fn().mockReturnValue({ exec: jest.fn() }),
   deleteMany: jest.fn().mockReturnValue({ exec: jest.fn() }),
@@ -55,6 +56,11 @@ describe('SurveysService', () => {
     getUserById: jest.Mock;
     getSurveyById: jest.Mock;
     getQuestionsByManyIds: jest.Mock;
+  };
+  let coreLogicService: {
+    validateSurveyOwnership: jest.Mock;
+    validateUserAccessBySurveyId: jest.Mock;
+    isUserAdmin: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -101,7 +107,7 @@ describe('SurveysService', () => {
         {
           provide: CoreService,
           useValue: {
-            getUserById: jest.fn(),
+            getUserById: jest.fn().mockResolvedValue({ roles: [Role.Designer] }),
             getSurveyById: jest.fn(),
             getQuestionsByManyIds: jest.fn(),
           },
@@ -110,6 +116,7 @@ describe('SurveysService', () => {
           provide: CoreLogicService,
           useValue: {
             validateSurveyOwnership: jest.fn().mockReturnValue(true),
+            validateUserAccessBySurveyId: jest.fn().mockResolvedValue(true),
             isUserAdmin: jest.fn().mockReturnValue(false),
           },
         },
@@ -122,10 +129,42 @@ describe('SurveysService', () => {
     qvQuestionModel = module.get(getModelToken(QVQuestion.name));
     textInputQuestionModel = module.get(getModelToken(TextInputQuestion.name));
     coreService = module.get(CoreService);
+    coreLogicService = module.get(CoreLogicService);
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('only persists allowlisted survey update fields', async () => {
+    const userId = new Types.ObjectId();
+    const surveyId = new Types.ObjectId();
+    const updatedSurvey = { _id: surveyId, title: 'Updated title' };
+
+    coreService.getUserById.mockResolvedValue({ _id: userId });
+    coreLogicService.validateUserAccessBySurveyId.mockResolvedValue(true);
+    surveyModel.findByIdAndUpdate.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(updatedSurvey),
+    });
+
+    const result = await service.updateSurveyById(userId, surveyId, {
+      title: 'Updated title',
+      isPinned: true,
+      tags: ['demo', 'secondary'],
+      collaborators: [new Types.ObjectId()],
+      questions: [new Types.ObjectId()],
+    } as any);
+
+    expect(surveyModel.findByIdAndUpdate).toHaveBeenCalledWith(
+      surveyId,
+      {
+        title: 'Updated title',
+        isPinned: true,
+        tags: ['demo', 'secondary'],
+      },
+      { returnOriginal: false },
+    );
+    expect(result).toBe(updatedSurvey);
   });
 
   it('deep clones survey and questions with fresh ids', async () => {
@@ -312,6 +351,111 @@ describe('SurveysService', () => {
         sourceSurveyId.toString(),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('deep clones an allowlisted template without copying source collaborators', async () => {
+    const userId = new Types.ObjectId();
+    const sourceCollaboratorId = new Types.ObjectId();
+    const templateSurveyId = new Types.ObjectId('6a023b1ada049d7ebee72017');
+    const sourceQuestionId = new Types.ObjectId();
+    const clonedQuestionId = new Types.ObjectId();
+    const clonedSurveyId = new Types.ObjectId();
+
+    surveyModel.findById.mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({
+          _id: templateSurveyId,
+          title: 'Template title',
+          description: 'Template description',
+          tags: ['template'],
+          settings: {
+            isAvailable: true,
+            respondentsCanViewResults: true,
+          },
+          collaborators: [
+            {
+              userId: sourceCollaboratorId,
+              email: 'template-owner@example.org',
+            },
+          ],
+          questions: [sourceQuestionId],
+          responses: ['should-not-copy'],
+          ownerEmail: 'template-owner@example.org',
+        }),
+      }),
+      exec: jest.fn(),
+    });
+
+    coreService.getQuestionsByManyIds.mockResolvedValue([
+      {
+        _id: sourceQuestionId,
+        type: 'qv',
+        question: 'Template question',
+        options: [{ optionId: 'A', optionName: 'Option A' }],
+        setting: { questionType: 'qv' },
+        responses: ['should-not-copy'],
+      },
+    ]);
+
+    qvQuestionModel.create.mockResolvedValue({ _id: clonedQuestionId });
+    surveyModel.create.mockResolvedValue({ _id: clonedSurveyId });
+
+    const result = await service.cloneSurveyTemplate(
+      userId,
+      [Role.Designer],
+      `  ${templateSurveyId.toString().toUpperCase()}  `,
+    );
+
+    expect(surveyModel.findById.mock.calls[0][0].toString()).toBe(
+      templateSurveyId.toString(),
+    );
+
+    expect(surveyModel.create).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          title: 'Template title (Template)',
+          description: 'Template description',
+          collaborators: [userId],
+          questions: [clonedQuestionId],
+        }),
+      ],
+      expect.objectContaining({
+        session: expect.anything(),
+      }),
+    );
+    expect(JSON.stringify(surveyModel.create.mock.calls[0][0][0])).not.toContain(
+      'template-owner@example.org',
+    );
+    expect(qvQuestionModel.create.mock.calls[0][0][0]).not.toHaveProperty(
+      'responses',
+    );
+    expect(result).toEqual({ _id: clonedSurveyId });
+  });
+
+  it('rejects template clone for non-allowlisted survey ids', async () => {
+    const userId = new Types.ObjectId();
+    const nonTemplateSurveyId = new Types.ObjectId();
+
+    await expect(
+      service.cloneSurveyTemplate(
+        userId,
+        [Role.Designer],
+        nonTemplateSurveyId.toString(),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    expect(surveyModel.findById).not.toHaveBeenCalled();
+  });
+
+  it('rejects template clone when requester is not a designer or admin', async () => {
+    const userId = new Types.ObjectId();
+    const templateSurveyId = new Types.ObjectId('6a023b1ada049d7ebee72017');
+
+    await expect(
+      service.cloneSurveyTemplate(userId, [], templateSurveyId.toString()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    expect(surveyModel.findById).not.toHaveBeenCalled();
   });
 
   it('does not perform manual cleanup when clone fails mid-flight (relies on rollback)', async () => {

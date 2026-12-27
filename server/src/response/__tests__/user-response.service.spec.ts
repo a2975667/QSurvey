@@ -188,6 +188,55 @@ describe('UserResponseService helpers', () => {
     expect(normalized.votes).toHaveLength(2);
   });
 
+  it('projects QVPlus rounds to {roundId, voteSnapshot} and drops unknown keys', () => {
+    const { service } = createService();
+    const rawContent = {
+      votes: [{ optionId: 'a', optionName: 'Alpha', votes: 1 }],
+      rounds: [
+        {
+          roundId: 'round-1',
+          voteSnapshot: { totalVotes: 10 },
+          // The fields below are not part of the round contract and must not
+          // survive normalization.
+          hugePayload: 'x'.repeat(100),
+          isAdmin: true,
+          secretField: { nested: [1, 2, 3] },
+        },
+        // Dropped entirely: no usable roundId.
+        { roundId: '', voteSnapshot: {} },
+        { notARound: true },
+      ],
+    };
+
+    const normalized = (service as any)._normalizeResponseContent(rawContent);
+
+    expect(normalized.rounds).toEqual([
+      { roundId: 'round-1', voteSnapshot: { totalVotes: 10 } },
+    ]);
+    // Unknown keys are gone, not merely ignored downstream.
+    expect(normalized.rounds[0]).not.toHaveProperty('hugePayload');
+    expect(normalized.rounds[0]).not.toHaveProperty('isAdmin');
+    expect(normalized.rounds[0]).not.toHaveProperty('secretField');
+  });
+
+  it('sets voteSnapshot to undefined when it is missing or not an object', () => {
+    const { service } = createService();
+    const rawContent = {
+      votes: [{ optionId: 'a', optionName: 'Alpha', votes: 1 }],
+      rounds: [
+        { roundId: 'r1' },
+        { roundId: 'r2', voteSnapshot: 'not-an-object' },
+      ],
+    };
+
+    const normalized = (service as any)._normalizeResponseContent(rawContent);
+
+    expect(normalized.rounds).toEqual([
+      { roundId: 'r1', voteSnapshot: undefined },
+      { roundId: 'r2', voteSnapshot: undefined },
+    ]);
+  });
+
   it('pushes question response and sets navigator snapshot when provided', async () => {
     const { service, surveyResponseModel } = createService();
     const execMock = jest.fn().mockResolvedValue(null);
@@ -1005,7 +1054,14 @@ describe('UserResponseService completed aggregates', () => {
         type: 'selection',
         respondentResultsEnabled: true,
         options: [{ optionId: 'a', optionName: 'A', internalFlag: true }],
-        setting: { totalCredits: 20, hidden: true },
+        setting: {
+          totalCredits: 20,
+          hidden: true,
+          labelOverrides: {
+            votePositive: 'supports',
+            binLabels: { Positive: 'Support' },
+          },
+        },
         adminOnly: 'secret',
       },
       {
@@ -1028,6 +1084,12 @@ describe('UserResponseService completed aggregates', () => {
         type: 'selection',
         position: 1,
         options: [{ optionId: 'a', optionName: 'A' }],
+        setting: {
+          labelOverrides: {
+            votePositive: 'supports',
+            binLabels: { Positive: 'Support' },
+          },
+        },
         totalCredits: 20,
       },
     ]);
