@@ -493,7 +493,7 @@ export class UserResponseService {
     for (const questionId of skippedQuestionIds) {
       // Read persisted fields without subtype defaults marking legacy text optional.
       const question = await this.questionModel
-        .findById(questionId)
+        .findById(new Types.ObjectId(questionId.toString()))
         .lean()
         .exec();
       if (

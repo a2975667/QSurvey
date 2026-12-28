@@ -737,6 +737,15 @@ describe('Batch response optional text skips', () => {
       skippedQuestionIds: [questionId, secondQuestionId],
     } as any);
     expect(questionModel.findById).toHaveBeenCalledTimes(2);
+    expect(questionModel.findById).toHaveBeenNthCalledWith(
+      1,
+      expect.any(ObjectId),
+    );
+    expect(questionModel.findById.mock.calls[0][0].toString()).toBe(questionId);
+    expect(questionModel.findById).toHaveBeenNthCalledWith(
+      2,
+      new ObjectId(secondQuestionId),
+    );
     expect(surveyResponseModel).toHaveBeenCalledTimes(1);
     expect(surveyResponseModel).toHaveBeenCalledWith(
       expect.objectContaining({
