@@ -727,21 +727,117 @@ describe('SurveyEdit designer workflows', () => {
     )).toBe(false);
   });
 
-  it('posts a text question payload when the Text Input type is selected', async () => {
+  it.each([false, true])(
+    'posts a text question payload with multiline=%s when the Text Input type is selected',
+    async (multiline) => {
+      (global.fetch as jest.Mock)
+        .mockResolvedValueOnce(mockSurveyResponse([]))
+        .mockResolvedValueOnce(mockCollaboratorsResponse())
+        .mockResolvedValueOnce(mockSuccessResponse())
+        .mockResolvedValueOnce(
+          mockSurveyResponse([
+            {
+              _id: 'text-1',
+              type: 'text',
+              question: 'My text question',
+              description: 'Explain',
+              multiline: true,
+              maxLength: 250,
+              setting: { questionType: 'text' },
+            },
+          ]),
+        )
+        .mockResolvedValueOnce(mockCollaboratorsResponse());
+
+      renderSurveyEdit();
+
+      await screen.findByText("This survey doesn't have any questions yet.");
+
+      fireEvent.click(screen.getByRole('button', { name: /add question/i }));
+      fireEvent.click(screen.getByRole('button', { name: /text input/i }));
+
+      const questionInput = screen.getByLabelText('Question Text:');
+      fireEvent.change(questionInput, { target: { value: 'My text question' } });
+      fireEvent.change(screen.getByLabelText('Description/Instructions:'), {
+        target: { value: 'Explain' },
+      });
+      const requiredToggle = screen.getByLabelText('Require a response') as HTMLInputElement;
+      expect(requiredToggle.checked).toBe(true);
+      fireEvent.click(requiredToggle);
+      if (multiline) {
+        fireEvent.click(screen.getByLabelText('Allow multiple lines of text (paragraph)'));
+      }
+      fireEvent.change(screen.getByLabelText('Maximum Character Length:'), {
+        target: { value: '250' },
+      });
+
+      const form = questionInput.closest('form');
+      expect(form).not.toBeNull();
+      fireEvent.submit(form!);
+
+      await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(5));
+      await screen.findByText('My text question');
+
+      const postCall = (global.fetch as jest.Mock).mock.calls[2];
+      expect(postCall[0]).toBe('http://localhost:6060/api/v1/protected/questions/text');
+      const body = JSON.parse(postCall[1].body as string);
+      expect(body).toMatchObject({
+        type: 'text',
+        surveyId: SURVEY_ID,
+        question: 'My text question',
+        description: 'Explain',
+        multiline,
+        required: false,
+        maxLength: 250,
+      });
+    },
+  );
+
+  it.each([false, true])(
+    'loads an optional text question with multiline=%s without changing its length setting',
+    async (multiline) => {
+      (global.fetch as jest.Mock)
+        .mockResolvedValueOnce(
+          mockSurveyResponse([
+            {
+              _id: 'text-optional',
+              type: 'text',
+              question: 'Optional text',
+              description: 'Optional description',
+              required: false,
+              multiline,
+              maxLength: 250,
+            },
+          ]),
+        )
+        .mockResolvedValueOnce(mockCollaboratorsResponse());
+
+      renderSurveyEdit();
+
+      await screen.findByText('Optional text');
+      fireEvent.click(screen.getByRole('button', { name: /^Edit$/i }));
+
+      expect(screen.getByLabelText('Require a response')).not.toBeChecked();
+      expect(
+        (screen.getByLabelText(
+          'Allow multiple lines of text (paragraph)',
+        ) as HTMLInputElement).checked,
+      ).toBe(multiline);
+      expect(screen.getByLabelText('Maximum Character Length:')).toHaveValue(250);
+    },
+  );
+
+  it('opens a legacy text question as required by default', async () => {
     (global.fetch as jest.Mock)
-      .mockResolvedValueOnce(mockSurveyResponse([]))
-      .mockResolvedValueOnce(mockCollaboratorsResponse())
-      .mockResolvedValueOnce(mockSuccessResponse())
       .mockResolvedValueOnce(
         mockSurveyResponse([
           {
-            _id: 'text-1',
+            _id: 'text-legacy',
             type: 'text',
-            question: 'My text question',
-            description: 'Explain',
-            multiline: true,
-            maxLength: 250,
-            setting: { questionType: 'text' },
+            question: 'Legacy text',
+            description: 'No required field',
+            multiline: false,
+            maxLength: 120,
           },
         ]),
       )
@@ -749,39 +845,10 @@ describe('SurveyEdit designer workflows', () => {
 
     renderSurveyEdit();
 
-    await screen.findByText("This survey doesn't have any questions yet.");
+    await screen.findByText('Legacy text');
+    fireEvent.click(screen.getByRole('button', { name: /^Edit$/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /add question/i }));
-    fireEvent.click(screen.getByRole('button', { name: /text input/i }));
-
-    const questionInput = screen.getByLabelText('Question Text:');
-    fireEvent.change(questionInput, { target: { value: 'My text question' } });
-    fireEvent.change(screen.getByLabelText('Description/Instructions:'), {
-      target: { value: 'Explain' },
-    });
-    fireEvent.click(screen.getByLabelText('Allow multiple lines of text (paragraph)'));
-    fireEvent.change(screen.getByLabelText('Maximum Character Length:'), {
-      target: { value: '250' },
-    });
-
-    const form = questionInput.closest('form');
-    expect(form).not.toBeNull();
-    fireEvent.submit(form!);
-
-    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(5));
-    await screen.findByText('My text question');
-
-    const postCall = (global.fetch as jest.Mock).mock.calls[2];
-    expect(postCall[0]).toBe('http://localhost:6060/api/v1/protected/questions/text');
-    const body = JSON.parse(postCall[1].body as string);
-    expect(body).toMatchObject({
-      type: 'text',
-      surveyId: SURVEY_ID,
-      question: 'My text question',
-      description: 'Explain',
-      multiline: true,
-      maxLength: 250,
-    });
+    expect(screen.getByLabelText('Require a response')).toBeChecked();
   });
 
   it('posts a text block payload when the Text Block type is selected', async () => {

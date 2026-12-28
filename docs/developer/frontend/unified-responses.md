@@ -176,12 +176,14 @@ Purpose:
 - Given `unifiedState` and a list of non‑QV questionIds, build:
   - `responses`: the list of answer payloads to send to the API.
   - `unanswered`: list of questionIds that do not have valid answers.
+  - `skippedQuestionIds`: optional Text Input IDs with missing, empty, or whitespace-only answers.
 
 Typical usage:
 ```ts
-const { responses: formattedResponses, unanswered } = buildNonQvBatchPayload({
+const { responses: formattedResponses, unanswered, skippedQuestionIds } = buildNonQvBatchPayload({
   unifiedState,
   questionIds: nonQvQuestionIds,
+  questionsById: questions.byId,
 });
 ```
 
@@ -198,6 +200,16 @@ Behavior (conceptual):
 
 Notes:
 - `text_block` questions are non‑answerable and should not appear in `responses`.
+- Text Input has a per-question `required` setting in Designer. Only explicit
+  `required: false` permits skipping; older text questions without the flag remain required.
+  Nonblank answers retain their original text and character limits.
+- Batch requests include `skippedQuestionIds` to remove previously saved optional
+  answers when respondents erase them, including after Previous or resume. The
+  server verifies that these IDs are optional text questions in the survey.
+- On skipped-only pages, omit `responses` instead of sending `responses: []`.
+  A nonempty `skippedQuestionIds` list allows the batch endpoint to create or
+  reuse the survey response. Subsequent pages retain its ID/UUID, and the last
+  page completes that response once.
 
 The exact DTO shape may evolve, but the key invariants are:
 - Every response includes the source `questionId` and a `responseContent.type` that matches the question’s type.

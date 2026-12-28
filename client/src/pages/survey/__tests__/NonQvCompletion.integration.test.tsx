@@ -7,7 +7,8 @@ import SurveyView from '../SurveyView';
 import metadataSlice, { fetchMetaData } from '../../../features/metadataSlice';
 import questionsSlice, { fetchSampleQuestions } from '../../../features/questionsSlice';
 import surveysSlice, { fetchSurveyData } from '../../../features/surveysSlice';
-import unifiedResponsesReducer, { setLikertSelection, setTextAnswer } from '../../../features/unifiedResponsesSlice';
+import unifiedResponsesReducer, { setLikertSelection, setTextAnswer, startSurveySession } from '../../../features/unifiedResponsesSlice';
+import { fetchSurveyResponseByUUID } from '../../../features/options/api/options.api';
 import authReducer from '../../../features/authSlice';
 import { completeSurveySubmission } from '../../../components/QsNavBar/submission';
 
@@ -140,6 +141,7 @@ const buildStore = () =>
 
 describe('Non-QV submission completes using result ids', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     (fetchSampleQuestions as jest.Mock).mockImplementation((arg: any) =>
       buildFetchSampleQuestionsAction(defaultBackendQuestions, arg),
     );
@@ -221,5 +223,115 @@ describe('Non-QV submission completes using result ids', () => {
 
     await screen.findByRole('heading', { name: 'Section 1' });
     await screen.findByText('First question');
+  });
+
+  it('keeps one response across skipped-only first and last pages and completes once', async () => {
+    const pageQuestions = [
+      { ...defaultBackendQuestions[1], _id: 'first', question: 'First optional', position: 0, required: false },
+      { _id: 'break-1', type: 'text_block', content: 'Rating page', newPage: true, position: 1 },
+      { ...defaultBackendQuestions[0], position: 2 },
+      { _id: 'break-2', type: 'text_block', content: 'Last page', newPage: true, position: 3 },
+      { ...defaultBackendQuestions[1], _id: 'last', question: 'Last optional', position: 4, multiline: false, required: false },
+    ];
+    (fetchSampleQuestions as jest.Mock).mockImplementation((arg: any) =>
+      buildFetchSampleQuestionsAction(pageQuestions, arg),
+    );
+    const batches: any[] = [];
+    (global as any).fetch = jest.fn(async (_url: any, options: any) => {
+      batches.push(JSON.parse(options.body));
+      return {
+        ok: true,
+        json: async () => ({ surveyResponse: { _id: 'resp-one', uuid: 'uuid-one' }, questionResponses: [] }),
+      };
+    });
+    const store = buildStore();
+    render(<Provider store={store}><SurveyView /></Provider>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    await screen.findByText('Satisfaction');
+    expect(batches[0]).toMatchObject({ skippedQuestionIds: ['first'] });
+    expect(batches[0]).not.toHaveProperty('responses');
+    expect(completeSurveySubmission).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText('3'));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText('Last optional');
+    fireEvent.change(screen.getByPlaceholderText('Type your answer here...'), { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: /submit responses/i }));
+    await waitFor(() => expect(completeSurveySubmission).toHaveBeenCalledTimes(1));
+    expect(batches).toHaveLength(3);
+    expect(batches[1]).toMatchObject({ uuid: 'uuid-one', surveyResponseId: 'resp-one', responses: [{ questionId: 'likert-1' }] });
+    expect(batches[2]).toMatchObject({ uuid: 'uuid-one', surveyResponseId: 'resp-one', skippedQuestionIds: ['last'] });
+    expect(batches[2]).not.toHaveProperty('responses');
+    expect(completeSurveySubmission).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'uuid-one', surveyResponseId: 'resp-one' }));
+  });
+
+  it('completes an entirely skipped optional survey without an empty responses array', async () => {
+    (fetchSampleQuestions as jest.Mock).mockImplementation((arg: any) =>
+      buildFetchSampleQuestionsAction([{ ...defaultBackendQuestions[1], required: false }], arg),
+    );
+    const batches: any[] = [];
+    (global as any).fetch = jest.fn(async (_url: any, options: any) => {
+      batches.push(JSON.parse(options.body));
+      return { ok: true, json: async () => ({ surveyResponse: { _id: 'resp-empty', uuid: 'uuid-empty' }, questionResponses: [] }) };
+    });
+    render(<Provider store={buildStore()}><SurveyView /></Provider>);
+    fireEvent.click(await screen.findByRole('button', { name: /submit responses/i }));
+    await waitFor(() => expect(completeSurveySubmission).toHaveBeenCalledTimes(1));
+    expect(batches).toEqual([expect.objectContaining({ skippedQuestionIds: ['text-1'] })]);
+    expect(batches[0]).not.toHaveProperty('responses');
+    expect(completeSurveySubmission).toHaveBeenCalledWith(expect.objectContaining({ surveyResponseId: 'resp-empty', uuid: 'uuid-empty' }));
+  });
+
+  it.each([false, true])('clears saved optional text after Previous (resumed: %p)', async (resumed) => {
+    const pageQuestions = [
+      { ...defaultBackendQuestions[1], position: 0, required: false },
+      { _id: 'break', type: 'text_block', content: 'Second page', newPage: true, position: 1 },
+      { ...defaultBackendQuestions[0], position: 2 },
+    ];
+    (fetchSampleQuestions as jest.Mock).mockImplementation((arg: any) =>
+      buildFetchSampleQuestionsAction(pageQuestions, arg),
+    );
+    const batches: any[] = [];
+    let savedText: string | undefined = resumed ? 'Saved feedback' : undefined;
+    (global as any).fetch = jest.fn(async (_url: any, options: any) => {
+      const batch = JSON.parse(options.body);
+      batches.push(batch);
+      if (batch.skippedQuestionIds?.includes('text-1')) savedText = undefined;
+      const textResponse = batch.responses?.find((entry: any) => entry.questionId === 'text-1');
+      if (textResponse) savedText = textResponse.responseContent.text;
+      return {
+        ok: true,
+        json: async () => ({
+          surveyResponse: { _id: 'resp-saved', uuid: 'uuid-saved' },
+          questionResponses: savedText === undefined ? [] : [{ _id: 'qr-text', questionId: 'text-1', responseContent: { text: savedText } }],
+        }),
+      };
+    });
+    const store = buildStore();
+    store.dispatch(startSurveySession({ surveyId: SURVEY_ID, surveyResponseId: resumed ? 'resp-saved' : null, uuid: resumed ? 'uuid-saved' : undefined }));
+    if (resumed) {
+      store.dispatch(fetchSurveyResponseByUUID.fulfilled({
+        _id: 'resp-saved', uuid: 'uuid-saved',
+        questionResponses: [{ _id: 'qr-text', questionId: 'text-1', responseContent: { text: 'Saved feedback' } }],
+      }, 'resume', { surveyId: SURVEY_ID, uuid: 'uuid-saved' }) as any);
+    }
+    render(<Provider store={store}><SurveyView /></Provider>);
+    const input = await screen.findByPlaceholderText('Type your answer here...');
+    expect(input).toHaveValue(resumed ? 'Saved feedback' : '');
+    if (!resumed) fireEvent.change(input, { target: { value: 'Saved feedback' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText('Satisfaction');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    fireEvent.change(await screen.findByPlaceholderText('Type your answer here...'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText('Satisfaction');
+    expect(batches[1]).toMatchObject({ uuid: 'uuid-saved', surveyResponseId: 'resp-saved', skippedQuestionIds: ['text-1'] });
+    expect(batches[1]).not.toHaveProperty('responses');
+    expect(savedText).toBeUndefined();
+    expect(store.getState().unifiedResponses.questionResponseIds['text-1']).toBeUndefined();
+    fireEvent.click(screen.getByLabelText('3'));
+    fireEvent.click(screen.getByRole('button', { name: /submit responses/i }));
+    await waitFor(() => expect(completeSurveySubmission).toHaveBeenCalledTimes(1));
+    expect(batches).toHaveLength(3);
+    expect(completeSurveySubmission).toHaveBeenCalledWith(expect.objectContaining({ surveyResponseId: 'resp-saved', uuid: 'uuid-saved' }));
   });
 });

@@ -1254,6 +1254,9 @@ export const unifiedResponsesSlice = createSlice({
 
         if (surveyResponse?._id) state.surveyResponseId = surveyResponse._id;
         if (surveyResponse?.uuid) state.uuid = surveyResponse.uuid;
+        action.meta.arg.skippedQuestionIds?.forEach((questionId) => {
+          delete state.questionResponseIds[questionId];
+        });
 
         if (Array.isArray(questionResponses)) {
           questionResponses.forEach((questionResponse: any) => {

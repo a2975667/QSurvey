@@ -16,6 +16,7 @@ export interface IQuestion {
     type: string;
     status: string;
     position?: number; // this should be fixed to not optional
+    required?: boolean;
     
     options?: Array<string | IBackendQsOptions>;
     totalCredits?: number;
@@ -46,7 +47,6 @@ export interface IQuestion {
     // Selection properties
     selectionMode?: string;
     displayControl?: string;
-    required?: boolean;
     minSelections?: number;
     maxSelections?: number;
     randomizeOptions?: boolean;

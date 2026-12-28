@@ -212,6 +212,7 @@ export const submitBatchQuestionResponses = createAsyncThunk(
         body: JSON.stringify({
           surveyId: payload.surveyId,
           responses: payload.responses,
+          skippedQuestionIds: payload.skippedQuestionIds,
           uuid: payload.uuid,
           surveyResponseId: payload.surveyResponseId,
           sKey: payload.sKey,

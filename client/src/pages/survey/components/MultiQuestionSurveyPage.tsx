@@ -204,6 +204,7 @@ const MultiQuestionSurveyPage: React.FC<MultiQuestionSurveyPageProps> = ({
     const allReady = answerableQuestions.every((question) => {
       const questionId = resolveQuestionId(question);
       const state = unifiedResponses.byQuestionId?.[questionId];
+      if (question.type === 'text' && question.required === false) return true;
       if (!state) return false;
       if (state.type === 'likert') {
         return Boolean(state.selection);
@@ -228,7 +229,9 @@ const MultiQuestionSurveyPage: React.FC<MultiQuestionSurveyPageProps> = ({
         const questionId = resolveQuestionId(question);
         const state = unifiedResponses.byQuestionId?.[questionId];
         let ready = false;
-        if (state?.type === 'likert') {
+        if (question.type === 'text' && question.required === false) {
+          ready = true;
+        } else if (state?.type === 'likert') {
           ready = Boolean(state.selection);
         } else if (state?.type === 'text') {
           ready = Boolean(state.text && state.text.trim().length > 0);

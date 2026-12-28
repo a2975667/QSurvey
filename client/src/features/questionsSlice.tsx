@@ -140,6 +140,7 @@ const questionsSlice = createSlice({
                 tmpQuestion = {
                   ...tmpQuestion,
                   multiline: question.multiline || false,
+                  required: question.required !== false,
                   maxLength: question.maxLength,
                   groupId: question.groupId
                 };

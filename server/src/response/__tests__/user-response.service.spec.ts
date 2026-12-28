@@ -20,6 +20,9 @@ jest.mock('mongoose', () => ({
 import { Model, Types } from 'mongoose';
 import { UserResponseService } from '../user-response.service';
 import { DuplicateSubmissionError } from '../errors';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { CreateBatchQuestionResponsesDto } from '../dto/createBatchQuestionResponses.dto';
 
 const createService = () => {
   const surveyResponseModel = {
@@ -599,6 +602,438 @@ describe('UserResponseService text block skips', () => {
     expect(questionResponseModel).not.toHaveBeenCalled();
     expect(result.questionResponses).toEqual([]);
   });
+});
+
+describe('Batch response optional text skips', () => {
+  const surveyId = '507f1f77bcf86cd799439011';
+  const questionId = '507f1f77bcf86cd799439012';
+  const secondQuestionId = '507f1f77bcf86cd799439013';
+  const surveyResponseId = '507f1f77bcf86cd799439014';
+  const staleResponseId = '507f1f77bcf86cd799439015';
+  const uuid = '9c063052-e98f-40d3-89be-c39159895862';
+  const ObjectId = jest.requireActual('mongoose').Types.ObjectId;
+
+  beforeEach(() => {
+    (Types.ObjectId as unknown as jest.Mock).mockImplementation(
+      (value) => new ObjectId(value),
+    );
+    (Types.ObjectId as any).isValid = ObjectId.isValid;
+  });
+
+  const setup = () => {
+    const surveyResponse = {
+      _id: new ObjectId(surveyResponseId),
+      surveyId: new ObjectId(surveyId),
+      uuid,
+      status: 'Incomplete',
+      questionResponses: [],
+    };
+    const surveyResponseModel: any = jest.fn().mockImplementation(() => ({
+      save: jest.fn().mockResolvedValue(surveyResponse),
+    }));
+    surveyResponseModel.findOne = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue(surveyResponse),
+    });
+    surveyResponseModel.findById = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue(surveyResponse),
+    });
+    surveyResponseModel.findByIdAndUpdate = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue(surveyResponse),
+    });
+    surveyResponseModel.findOneAndUpdate = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        ...surveyResponse,
+        status: 'Complete',
+      }),
+    });
+    const questionResponseModel: any = jest.fn();
+    const select = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue([]),
+    });
+    questionResponseModel.find = jest.fn().mockReturnValue({ select });
+    questionResponseModel.deleteMany = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue({ deletedCount: 0 }),
+    });
+    const coreService: any = {
+      getSurveyById: jest.fn().mockResolvedValue({
+        questions: [new ObjectId(questionId), secondQuestionId],
+        settings: { isAvailable: true, hasSKey: false, hasUKey: false },
+      }),
+      getQuestionById: jest.fn().mockResolvedValue({
+        _id: questionId,
+        type: 'text',
+        required: false,
+      }),
+      getQuestionsByManyIds: jest.fn().mockResolvedValue([]),
+    };
+    const questionLookup = jest.fn().mockResolvedValue({
+      _id: questionId,
+      type: 'text',
+      required: false,
+    });
+    const questionModel: any = {
+      findById: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: questionLookup }),
+      }),
+    };
+    const service = new UserResponseService(
+      surveyResponseModel,
+      questionResponseModel,
+      questionModel,
+      coreService,
+      {} as any,
+      {} as any,
+    );
+    return {
+      service,
+      surveyResponse,
+      surveyResponseModel,
+      questionResponseModel,
+      coreService,
+      questionModel,
+      questionLookup,
+      select,
+    };
+  };
+
+  it.each([
+    { responses: [{ questionId, responseContent: {} }] },
+    { skippedQuestionIds: [questionId] },
+    {
+      responses: [{ questionId: secondQuestionId, responseContent: {} }],
+      skippedQuestionIds: [questionId],
+    },
+  ])('accepts a populated batch envelope %j', async (envelope) => {
+    const dto = plainToInstance(CreateBatchQuestionResponsesDto, {
+      surveyId,
+      ...envelope,
+    });
+    expect(await validate(dto)).toEqual([]);
+  });
+
+  it.each([
+    {},
+    { responses: [] },
+    { skippedQuestionIds: [] },
+    { responses: [], skippedQuestionIds: [questionId] },
+    { responses: [{ questionId }], skippedQuestionIds: [] },
+    { skippedQuestionIds: ['not-an-id'] },
+    { skippedQuestionIds: questionId },
+    { responses: null, skippedQuestionIds: [questionId] },
+    { skippedQuestionIds: null },
+  ])('rejects an invalid batch envelope %j', async (envelope) => {
+    const dto = plainToInstance(CreateBatchQuestionResponsesDto, {
+      surveyId,
+      ...envelope,
+    });
+    expect((await validate(dto)).length).toBeGreaterThan(0);
+  });
+
+  it('creates one incomplete response on an all-skipped first page and completes it normally', async () => {
+    const { service, surveyResponseModel, questionResponseModel, questionModel } =
+      setup();
+    const result = await service.createBatchSurveyResponses({
+      surveyId,
+      skippedQuestionIds: [questionId, secondQuestionId],
+    } as any);
+    expect(questionModel.findById).toHaveBeenCalledTimes(2);
+    expect(surveyResponseModel).toHaveBeenCalledTimes(1);
+    expect(surveyResponseModel).toHaveBeenCalledWith(
+      expect.objectContaining({
+        surveyId,
+        status: 'Incomplete',
+        questionResponses: [],
+      }),
+    );
+    expect(questionResponseModel).not.toHaveBeenCalled();
+    expect(result.surveyResponse.uuid).toBe(uuid);
+    expect(result.questionResponses).toEqual([]);
+    const completed = await service.markSurveyResponseAsCompleted({
+      surveyId,
+      surveyResponseId,
+      uuid,
+    } as any);
+    expect(completed.status).toBe('Complete');
+  });
+
+  it('reuses the existing UUID response for a skipped-only page', async () => {
+    const { service, surveyResponseModel } = setup();
+    const result = await service.createBatchSurveyResponses({
+      surveyId,
+      surveyResponseId,
+      uuid,
+      skippedQuestionIds: [questionId],
+    } as any);
+    expect(surveyResponseModel).not.toHaveBeenCalled();
+    expect(result.surveyResponse._id).toBe(surveyResponseId);
+    expect(result.surveyResponse.uuid).toBe(uuid);
+  });
+
+  it('saves answers alongside skips using the same response', async () => {
+    const { service, surveyResponse, questionResponseModel } = setup();
+    const savedAnswer = {
+      _id: new ObjectId(staleResponseId),
+      questionId: secondQuestionId,
+      responseContent: { text: 'Kept answer' },
+    };
+    questionResponseModel.findOne = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue(null),
+    });
+    questionResponseModel.mockImplementation(() => ({
+      save: jest.fn().mockResolvedValue(savedAnswer),
+    }));
+    const result = await service.createBatchSurveyResponses({
+      surveyId,
+      uuid,
+      responses: [
+        {
+          questionId: secondQuestionId,
+          responseContent: { text: 'Kept answer' },
+        },
+      ],
+      skippedQuestionIds: [questionId],
+    } as any);
+    expect(questionResponseModel).toHaveBeenCalledTimes(1);
+    expect(questionResponseModel).toHaveBeenCalledWith(
+      expect.objectContaining({
+        surveyResponseId: surveyResponse._id,
+        questionId: secondQuestionId,
+        responseContent: { text: 'Kept answer' },
+      }),
+    );
+    expect(result.questionResponses).toEqual([
+      expect.objectContaining({
+        _id: staleResponseId,
+        questionId: secondQuestionId,
+        responseContent: { text: 'Kept answer' },
+      }),
+    ]);
+  });
+
+  it('removes all stale response documents and string/ObjectId references without touching other questions', async () => {
+    const {
+      service,
+      surveyResponse,
+      surveyResponseModel,
+      questionResponseModel,
+      select,
+    } = setup();
+    select.mockReturnValue({
+      exec: jest
+        .fn()
+        .mockResolvedValue([
+          { _id: staleResponseId },
+          { _id: new ObjectId(secondQuestionId) },
+        ]),
+    });
+    await service.createBatchSurveyResponses({
+      surveyId,
+      uuid,
+      skippedQuestionIds: [questionId],
+    } as any);
+    const filter = questionResponseModel.deleteMany.mock.calls[0][0];
+    expect(filter.surveyResponseId.$in).toEqual([
+      surveyResponseId,
+      new ObjectId(surveyResponseId),
+      new RegExp(`^${surveyResponseId}$`, 'i'),
+    ]);
+    expect(filter.questionId.$in).toEqual([
+      questionId,
+      new ObjectId(questionId),
+      new RegExp(`^${questionId}$`, 'i'),
+    ]);
+    expect(questionResponseModel.find).toHaveBeenCalledWith(filter);
+    expect(surveyResponseModel.findByIdAndUpdate).toHaveBeenCalledWith(
+      surveyResponse._id,
+      {
+        $pull: {
+          questionResponses: {
+            $in: [
+              staleResponseId,
+              new ObjectId(staleResponseId),
+              new RegExp(`^${staleResponseId}$`, 'i'),
+              secondQuestionId,
+              new ObjectId(secondQuestionId),
+              new RegExp(`^${secondQuestionId}$`, 'i'),
+            ],
+          },
+        },
+      },
+    );
+  });
+
+  it.each([
+    { type: 'text', required: true },
+    { type: 'text' },
+    { type: 'text_block', required: false },
+    { type: 'qv', required: false },
+    null,
+  ])(
+    'rejects non-optional text skips before any writes: %j',
+    async (question) => {
+      const {
+        service,
+        surveyResponseModel,
+        questionResponseModel,
+        questionLookup,
+      } = setup();
+      questionLookup
+        .mockResolvedValueOnce({ type: 'text', required: false })
+        .mockResolvedValueOnce(question);
+      await expect(
+        service.createBatchSurveyResponses({
+          surveyId,
+          skippedQuestionIds: [questionId, secondQuestionId],
+        } as any),
+      ).rejects.toThrow('Only optional text questions');
+      expect(surveyResponseModel).not.toHaveBeenCalled();
+      expect(surveyResponseModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(questionResponseModel.deleteMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects an optional question from another survey before creating a response', async () => {
+    const { service, surveyResponseModel, questionResponseModel } = setup();
+    await expect(
+      service.createBatchSurveyResponses({
+        surveyId,
+        skippedQuestionIds: [staleResponseId],
+      } as any),
+    ).rejects.toThrow('Only optional text questions');
+    expect(surveyResponseModel).not.toHaveBeenCalled();
+    expect(questionResponseModel.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects legacy text with absent persisted required even when core hydration defaults it to false', async () => {
+    const {
+      service,
+      coreService,
+      questionLookup,
+      surveyResponseModel,
+      questionResponseModel,
+    } = setup();
+    questionLookup.mockResolvedValue({ _id: questionId, type: 'text' });
+    expect(await coreService.getQuestionById(questionId)).toEqual(
+      expect.objectContaining({ required: false }),
+    );
+    await expect(
+      service.createBatchSurveyResponses({
+        surveyId,
+        skippedQuestionIds: [questionId],
+      } as any),
+    ).rejects.toThrow('Only optional text questions');
+    expect(surveyResponseModel).not.toHaveBeenCalled();
+    expect(questionResponseModel.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects completed response edits before deleting saved answers or updating the response', async () => {
+    const {
+      service,
+      surveyResponse,
+      surveyResponseModel,
+      questionResponseModel,
+    } = setup();
+    surveyResponse.status = 'Complete';
+    await expect(
+      service.createBatchSurveyResponses({
+        surveyId,
+        uuid,
+        skippedQuestionIds: [questionId],
+      } as any),
+    ).rejects.toThrow('Completed survey responses cannot be modified');
+    expect(questionResponseModel.find).not.toHaveBeenCalled();
+    expect(questionResponseModel.deleteMany).not.toHaveBeenCalled();
+    expect(surveyResponseModel.findByIdAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('matches differently cased MongoIds for skip membership, existing response IDs and stale deletion', async () => {
+    const { service, surveyResponse, questionResponseModel } = setup();
+    surveyResponse.surveyId = surveyId.toUpperCase() as any;
+    const result = await service.createBatchSurveyResponses({
+      surveyId: surveyId.toUpperCase(),
+      surveyResponseId: surveyResponseId.toUpperCase(),
+      uuid,
+      skippedQuestionIds: [questionId.toUpperCase()],
+    } as any);
+    expect(result.surveyResponse._id).toBe(surveyResponseId);
+    const filter = questionResponseModel.deleteMany.mock.calls[0][0];
+    expect(filter.questionId.$in).toEqual([
+      questionId,
+      new ObjectId(questionId),
+      new RegExp(`^${questionId}$`, 'i'),
+    ]);
+    expect(filter.questionId.$in[2].test(questionId.toUpperCase())).toBe(true);
+    expect(
+      filter.surveyResponseId.$in[2].test(surveyResponseId.toUpperCase()),
+    ).toBe(true);
+  });
+
+  it.each(['survey', 'uuid', 'responseId', 'sKey', 'uKey'])(
+    'preserves %s authorization checks before stale deletion',
+    async (mismatch) => {
+      const {
+        service,
+        surveyResponse,
+        surveyResponseModel,
+        questionResponseModel,
+        coreService,
+      } = setup();
+      const request: any = {
+        surveyId,
+        surveyResponseId,
+        uuid,
+        skippedQuestionIds: [questionId],
+      };
+      if (mismatch === 'survey') {
+        surveyResponse.surveyId = new ObjectId(secondQuestionId);
+      } else if (mismatch === 'uuid') {
+        request.uuid = 'wrong-uuid';
+      } else if (mismatch === 'responseId') {
+        request.surveyResponseId = secondQuestionId;
+      } else {
+        coreService.getSurveyById.mockResolvedValue({
+          questions: [questionId],
+          settings: {
+            isAvailable: true,
+            hasSKey: mismatch === 'sKey',
+            sKeyValue: 'secret',
+            hasUKey: mismatch === 'uKey',
+          },
+        });
+        if (mismatch === 'uKey') {
+          (surveyResponse as any).uKey = 'saved-key';
+          request.uKey = 'wrong-key';
+        }
+      }
+      await expect(
+        service.createBatchSurveyResponses(request),
+      ).rejects.toThrow();
+      expect(surveyResponseModel).not.toHaveBeenCalled();
+      expect(surveyResponseModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(questionResponseModel.deleteMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([questionId, questionId.toUpperCase()])(
+    'rejects answering and skipping the same question before writes: %s',
+    async (answeredQuestionId) => {
+      const { service, surveyResponseModel, questionResponseModel } = setup();
+      await expect(
+        service.createBatchSurveyResponses({
+          surveyId,
+          responses: [
+            {
+              questionId: answeredQuestionId,
+              responseContent: { text: 'answer' },
+            },
+          ],
+          skippedQuestionIds: [questionId],
+        } as any),
+      ).rejects.toThrow('cannot be answered and skipped');
+      expect(surveyResponseModel).not.toHaveBeenCalled();
+      expect(questionResponseModel.deleteMany).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('UserResponseService completed aggregates', () => {

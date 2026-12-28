@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   ValidateNested,
+  ValidateIf,
   Length,
 } from 'class-validator';
 import { Types } from 'mongoose';
@@ -41,11 +42,22 @@ export class CreateBatchQuestionResponsesDto {
   @IsNotEmpty()
   surveyId: Types.ObjectId;
 
+  @ValidateIf(
+    (dto, value) => value !== undefined || dto.skippedQuestionIds === undefined,
+  )
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => BatchQuestionResponseDto)
-  responses: BatchQuestionResponseDto[];
+  responses?: BatchQuestionResponseDto[];
+
+  @ValidateIf(
+    (dto, value) => value !== undefined || dto.responses === undefined,
+  )
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsMongoId({ each: true })
+  skippedQuestionIds?: Types.ObjectId[];
 
   @IsOptional()
   @IsString()
