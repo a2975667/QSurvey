@@ -595,18 +595,18 @@ export class UserResponseService {
         .find(skippedResponseFilter)
         .select('_id')
         .exec();
-      await this.questionResponseModel.deleteMany(skippedResponseFilter).exec();
       if (staleResponses.length) {
+        const staleResponseIds = staleResponses.map((response) => response._id);
+        // Unlink first so a failed write can be retried without dangling references.
         await this.surveyResponseModel
           .findByIdAndUpdate(surveyResponse._id, {
             $pull: {
-              questionResponses: {
-                $in: staleResponses.flatMap((response) =>
-                  idForms(response._id),
-                ),
-              },
+              questionResponses: { $in: staleResponseIds.flatMap(idForms) },
             },
           })
+          .exec();
+        await this.questionResponseModel
+          .deleteMany({ _id: { $in: staleResponseIds } })
           .exec();
       }
     }

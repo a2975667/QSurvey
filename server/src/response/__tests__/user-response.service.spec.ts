@@ -840,7 +840,7 @@ describe('Batch response optional text skips', () => {
       uuid,
       skippedQuestionIds: [questionId],
     } as any);
-    const filter = questionResponseModel.deleteMany.mock.calls[0][0];
+    const filter = questionResponseModel.find.mock.calls[0][0];
     expect(filter.surveyResponseId.$in).toEqual([
       surveyResponseId,
       new ObjectId(surveyResponseId),
@@ -851,7 +851,11 @@ describe('Batch response optional text skips', () => {
       new ObjectId(questionId),
       new RegExp(`^${questionId}$`, 'i'),
     ]);
-    expect(questionResponseModel.find).toHaveBeenCalledWith(filter);
+    expect(questionResponseModel.deleteMany).toHaveBeenCalledWith({
+      _id: { $in: [staleResponseId, new ObjectId(secondQuestionId)] },
+    });
+    expect(surveyResponseModel.findByIdAndUpdate.mock.invocationCallOrder[0])
+      .toBeLessThan(questionResponseModel.deleteMany.mock.invocationCallOrder[0]);
     expect(surveyResponseModel.findByIdAndUpdate).toHaveBeenCalledWith(
       surveyResponse._id,
       {
@@ -870,6 +874,63 @@ describe('Batch response optional text skips', () => {
       },
     );
   });
+
+  it.each(['pull', 'delete-before', 'delete-after'])(
+    'can retry a skipped answer when the %s write fails',
+    async (failureStage) => {
+      const {
+        service,
+        surveyResponse,
+        surveyResponseModel,
+        questionResponseModel,
+        select,
+      } = setup();
+      const staleId = new ObjectId(staleResponseId);
+      (surveyResponse as any).questionResponses = [staleId];
+      let responseExists = true;
+      let failed = false;
+      const failOnce = (stage: string) => {
+        if (!failed && failureStage === stage) {
+          failed = true;
+          throw new Error('temporary write failure');
+        }
+      };
+      select.mockReturnValue({
+        exec: async () => responseExists ? [{ _id: staleId }] : [],
+      });
+      surveyResponseModel.findByIdAndUpdate.mockImplementation((_id, update) => ({
+        exec: async () => {
+          if (update.$pull) {
+            failOnce('pull');
+            (surveyResponse as any).questionResponses = [];
+          }
+          return surveyResponse;
+        },
+      }));
+      questionResponseModel.deleteMany.mockImplementation((filter) => ({
+        exec: async () => {
+          expect(filter).toEqual({ _id: { $in: [staleId] } });
+          failOnce('delete-before');
+          responseExists = false;
+          failOnce('delete-after');
+        },
+      }));
+      const request = { surveyId, uuid, skippedQuestionIds: [questionId] } as any;
+      await expect(service.createBatchSurveyResponses(request)).rejects.toThrow(
+        'temporary write failure',
+      );
+      if (failureStage === 'pull') {
+        expect(questionResponseModel.deleteMany).not.toHaveBeenCalled();
+        expect(surveyResponse.questionResponses).toEqual([staleId]);
+      } else {
+        expect(surveyResponse.questionResponses).toEqual([]);
+      }
+      const result = await service.createBatchSurveyResponses(request);
+      expect(responseExists).toBe(false);
+      expect(surveyResponse.questionResponses).toEqual([]);
+      expect(result.surveyResponse.questionResponses).toEqual([]);
+    },
+  );
 
   it.each([
     { type: 'text', required: true },
@@ -965,7 +1026,7 @@ describe('Batch response optional text skips', () => {
       skippedQuestionIds: [questionId.toUpperCase()],
     } as any);
     expect(result.surveyResponse._id).toBe(surveyResponseId);
-    const filter = questionResponseModel.deleteMany.mock.calls[0][0];
+    const filter = questionResponseModel.find.mock.calls[0][0];
     expect(filter.questionId.$in).toEqual([
       questionId,
       new ObjectId(questionId),
@@ -975,6 +1036,7 @@ describe('Batch response optional text skips', () => {
     expect(
       filter.surveyResponseId.$in[2].test(surveyResponseId.toUpperCase()),
     ).toBe(true);
+    expect(questionResponseModel.deleteMany).not.toHaveBeenCalled();
   });
 
   it.each(['survey', 'uuid', 'responseId', 'sKey', 'uKey'])(
