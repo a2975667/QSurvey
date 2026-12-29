@@ -1651,7 +1651,7 @@ export class SurveysService {
 
       // Convert all IDs to proper MongoDB ObjectIds for storage
       const questionIds = Array.isArray(updateSurveyQuestionsDto.questions)
-        ? updateSurveyQuestionsDto.questions.map((id) => {
+        ? updateSurveyQuestionsDto.questions.map((id: unknown) => {
             if (typeof id === 'string') {
               if (!Types.ObjectId.isValid(id)) {
                 throw new BadRequestException('questionId is invalid');
@@ -1669,12 +1669,12 @@ export class SurveysService {
             }
 
             if (id && id.toString && typeof id.toString === 'function') {
-              // This ensures we're storing the actual ObjectId reference, not just its string value
+              // Retain existing reference validation, but do not reconstruct native IDs.
               const asString = id.toString();
               if (!Types.ObjectId.isValid(asString)) {
                 throw new BadRequestException('questionId is invalid');
               }
-              return new Types.ObjectId(asString);
+              return id instanceof Types.ObjectId ? id : new Types.ObjectId(asString);
             }
             throw new BadRequestException('questionId is invalid');
           })
@@ -1691,9 +1691,12 @@ export class SurveysService {
 
       if (questionIds.length > 0) {
         // Validate that all referenced question IDs exist in the unified questions collection
-        const uniqueIds = Array.from(
-          new Set(questionIds.map((id) => id.toString())),
-        ).map((id) => new Types.ObjectId(id));
+        const uniqueByValue = new Map<string, Types.ObjectId>();
+        for (const id of questionIds) {
+          const key = id.toHexString();
+          if (!uniqueByValue.has(key)) uniqueByValue.set(key, id);
+        }
+        const uniqueIds = Array.from(uniqueByValue.values());
 
         const resolvedQuestions =
           await this.coreService.getQuestionsByManyIds(uniqueIds);

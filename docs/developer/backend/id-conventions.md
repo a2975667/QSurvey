@@ -15,7 +15,7 @@ Principles
   - All survey question references live in `survey.questions` as ObjectIds.
 - **Strings at the edge, ObjectIds inside**:
   - API inputs/outputs use string IDs (JSON-friendly).
-  - Backend services convert strings to `Types.ObjectId` as early as possible.
+  - Backend services convert validated database-reference strings to `Types.ObjectId` at the first BSON consumer. Preserve existing native ObjectIds across internal calls. Opaque UUID, uKey, sKey, option, and display IDs remain strings even if they look like hexadecimal.
   - Mongo queries and stored references use `ObjectId`.
 - **Route params are strings**:
   - `@Param()` values arrive as strings in Nest controllers.
@@ -108,7 +108,7 @@ const questionIds = Array.isArray(updateSurveyQuestionsDto.questions)
       if (id && id.toString && typeof id.toString === 'function') {
         const asString = id.toString();
         if (!Types.ObjectId.isValid(asString)) throw new BadRequestException('questionId is invalid');
-        return new Types.ObjectId(asString);
+        return id instanceof Types.ObjectId ? id : new Types.ObjectId(asString);
       }
       throw new BadRequestException('questionId is invalid');
     })
@@ -118,13 +118,14 @@ const questionIds = Array.isArray(updateSurveyQuestionsDto.questions)
 Key points:
 - Accepts string IDs (from API).
 - Accepts `$oid` wrappers (e.g., from raw JSON).
-- Accepts existing ObjectIds (via `.toString()`).
-- Always reconstitutes a clean `ObjectId` array.
+- Retains existing native ObjectIds without reconstruction.
+- Constructs native ObjectIds only for accepted nonnative reference shapes.
+- Uses value-based string keys to deduplicate the existence query, then persists the ordered reference array, including duplicate positions.
 
 Backend: Updating survey.questions without regenerating IDs
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Correct pattern (used in text/likert create and delete flows):
+Correct pattern for append flows (native references remain native):
 ```ts
 // From survey document
 const currentQuestions = Array.isArray(survey.questions) ? survey.questions : [];
@@ -134,7 +135,11 @@ const currentQuestionIds = currentQuestions.map((q: any) =>
 
 // Modify IDs as needed
 const updatedQuestionIds = [
-  ...currentQuestionIds.map((id) => new Types.ObjectId(id)),
+  ...currentQuestionIds.map((id, index) =>
+    currentQuestions[index] instanceof Types.ObjectId
+      ? currentQuestions[index]
+      : new Types.ObjectId(id)
+  ),
   savedQuestion._id as Types.ObjectId,
 ];
 
@@ -184,9 +189,9 @@ When adding or modifying code that touches IDs:
 2. **Normalize survey.questions explicitly**:
    - When you need to modify `survey.questions`:
      - Read the current `survey.questions`.
-     - Convert each to string via `.toString()`.
-     - Perform your filtering/appending logic on strings.
-     - Convert back to `ObjectId` for persistence.
+     - Keep the native references. Produce string comparison keys only when comparing by value, deduplicating, or serializing. Object identity is not value equality.
+     - Perform filtering by the existing comparison rule, preserving order and multiplicity.
+     - Convert accepted legacy nonnative references once before persistence; pass native ObjectIds unchanged.
 
 3. **Use `updateSurveyQuestionsById` for all survey question updates**:
    - Do not write directly to `survey.questions` outside this service.

@@ -119,7 +119,7 @@ export class CoreService {
             ? id.toString()
             : '';
         if (value && Types.ObjectId.isValid(value)) {
-          normalizedIds.push(new Types.ObjectId(value));
+          normalizedIds.push(id instanceof Types.ObjectId ? id : new Types.ObjectId(value));
         } else {
           if (value) {
             invalidSamples.push(value);

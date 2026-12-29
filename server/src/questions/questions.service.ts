@@ -44,13 +44,17 @@ export class QuestionsService {
     this.coreLogicService.validateSurveyOwnership(user, survey);
 
     const currentQuestions = Array.isArray(survey.questions) ? survey.questions : [];
-    const currentQuestionIds = currentQuestions.map((q: any) =>
-      q && typeof q.toString === 'function' ? q.toString() : String(q),
-    );
+    const currentQuestionIds = currentQuestions.map((q: any) => ({
+      original: q,
+      value: q && typeof q.toString === 'function' ? q.toString() : String(q),
+    }));
 
+    // Compare by value, retaining native IDs for the surviving references.
     const filteredQuestionIds = currentQuestionIds
-      .filter((id) => id !== questionId.toString())
-      .map((id) => new Types.ObjectId(id));
+      .filter(({ value }) => value !== questionId.toString())
+      .map(({ original, value }) =>
+        original instanceof Types.ObjectId ? original : new Types.ObjectId(value),
+      );
 
     // Update survey.questions with the filtered list using the shared validation path
     await this.surveysService.updateSurveyQuestionsById(

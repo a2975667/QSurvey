@@ -8,6 +8,7 @@ describe('QuestionsService.removeQuestionById', () => {
     const q1 = new Types.ObjectId();
     const q2 = new Types.ObjectId();
     const q3 = new Types.ObjectId();
+    const legacyId = new Types.ObjectId();
 
     const questionModel = {
       findByIdAndDelete: jest.fn().mockReturnValue({
@@ -30,7 +31,7 @@ describe('QuestionsService.removeQuestionById', () => {
       getUserById: jest.fn().mockResolvedValue({ _id: userId }),
       getSurveyById: jest.fn().mockResolvedValue({
         _id: surveyId,
-        questions: [q1, q2, q3],
+        questions: [q1, q2, legacyId.toHexString().toUpperCase(), q2, q3, q1],
       }),
     };
 
@@ -50,13 +51,17 @@ describe('QuestionsService.removeQuestionById', () => {
     const result = await service.removeQuestionById(userId, surveyId, q2);
 
     expect(surveysService.updateSurveyQuestionsById).toHaveBeenCalledTimes(1);
-    const [calledUserId, calledSurveyId] =
+    const [calledUserId, calledSurveyId, capturedDto] =
       (surveysService.updateSurveyQuestionsById as jest.Mock).mock.calls[0];
     expect(calledUserId.toString()).toBe(userId.toString());
     expect(calledSurveyId.toString()).toBe(surveyId.toString());
 
     // The deleted question ID should be removed, others preserved
-    expect(capturedQuestions).toEqual([q1.toString(), q3.toString()]);
+    expect(capturedQuestions).toEqual([q1.toString(), legacyId.toString(), q3.toString(), q1.toString()]);
+    expect(capturedDto.questions[0]).toBe(q1);
+    expect(capturedDto.questions[1]).toBeInstanceOf(Types.ObjectId);
+    expect(capturedDto.questions[2]).toBe(q3);
+    expect(capturedDto.questions[3]).toBe(q1);
 
     // Service returns the refreshed survey from coreService
     expect(result._id.toString()).toBe(surveyId.toString());

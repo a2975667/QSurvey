@@ -82,7 +82,11 @@ export class TextService {
       
       // Update survey with new question ID
       const updatedQuestionIds = [
-        ...currentQuestionIds.map((id) => new Types.ObjectId(id)),
+        ...currentQuestionIds.map((id, index) =>
+          currentQuestions[index] instanceof Types.ObjectId
+            ? currentQuestions[index]
+            : new Types.ObjectId(id),
+        ),
         savedQuestion._id as Types.ObjectId,
       ];
       const updatedQuestionStrings = updatedQuestionIds.map((q) => q.toString());
