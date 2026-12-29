@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QSurvey · Likert rendering study</title>
+<style>
+:root{font-family:'Nunito Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1f2d4a;background:#fff;font-size:16px;line-height:1.5;font-synthesis:none;--ink:#1f2d4a;--muted:#576274;--rule:#dde2ea;--accent:#315276;--select:#edf3f8;--focus:#006bb6;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flow-root}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}.exit{display:flex;justify-content:flex-end;align-items:center;height:48px;padding:0 24px;max-width:1120px;margin:auto}.exit button{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#586780;border:0;background:none;padding:8px}.exit svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6}.page{width:min(100%,800px);margin:36px auto 72px;padding:0 32px}.group-title{font-weight:690;letter-spacing:-.025em;font-size:28px;line-height:1.22;margin:0 0 8px}.group-description{color:var(--muted);margin:0;line-height:1.5;font-size:15px}.group-intro{margin-bottom:34px}.question-list{margin:0;padding:0}.question{margin:0;padding:26px 0 28px;min-width:0;border:0;border-bottom:1px solid var(--rule)}.question:first-child{border-top:1px solid var(--rule)}.question legend{display:contents}.question-title{display:block;font-size:18px;font-weight:650;letter-spacing:-.012em;line-height:1.45;color:var(--ink);margin:0 0 8px}.question-description{margin:-1px 0 12px;font-size:14px;color:var(--muted);line-height:1.5}.choices{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:8px;margin-top:18px;align-items:stretch}.option{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:flex-start;gap:6px;min-width:0;min-height:48px;padding:5px 3px;cursor:pointer;user-select:none;color:var(--ink);border-radius:4px}.option input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.indicator{position:relative;display:block;flex:0 0 22px;width:22px;height:22px;border:1.5px solid #788595;background:var(--paper);border-radius:50%;transition:background-color 120ms}.option input:checked+.indicator{border:2px solid var(--accent)}.option input:checked+.indicator:after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--accent)}.option:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:3px}.option:has(input:checked){color:var(--ink);font-weight:650}.option:hover{background:#f3f6fa}.option:has(input:checked):not(:hover){background:transparent}.option:has(input:disabled){cursor:default;opacity:.55}.value{font-size:15px;line-height:1.28;overflow-wrap:anywhere}.anchor{font-size:13px;line-height:1.35;color:var(--muted);font-weight:400;overflow-wrap:anywhere}.option .label-stack{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:100%}.nav{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:28px}.nav button{border:1px solid #cfd6e0;border-radius:6px;background:#fff;color:var(--ink);padding:10px 18px;font-size:14px;font-weight:650;min-height:44px}.nav .next{border-color:var(--accent);background:var(--accent);color:#fff;min-width:100px}.nav .next:disabled{border-color:#cdd4dd;background:#e4e8ee;color:#657386}.nav button:focus-visible,.exit button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}.demo-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* A: flat horizontal radio choices; no question or control boxes. */
+[data-variant=a] .option .label-stack{min-height:36px}[data-variant=a] .question[data-text=true] .value{font-size:14px}
+/* B: open, single-column response lists on ALL devices. Prompt and options are adjacent on wide screens. */
+[data-variant=b] .page{width:min(100%,850px)}[data-variant=b] .question{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;row-gap:0;align-items:start;padding:20px 0}[data-variant=b] .question legend{display:contents}[data-variant=b] .prompt{grid-column:1;align-self:start;max-width:370px;padding-top:8px}[data-variant=b] .choices{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:4px;margin:0}[data-variant=b] .option{flex-direction:row;text-align:left;align-items:center;justify-content:flex-start;gap:12px;padding:8px 10px;min-height:48px}[data-variant=b] .label-stack{display:flex; flex-direction:row;align-items:baseline;gap:10px;flex-wrap:wrap}[data-variant=b] .option:has(input:checked){background:var(--select)}
+/* C: one restrained group surface with segment band; no nested question cards. */
+[data-variant=c]{background:#f6f7fa}[data-variant=c] .page{width:min(100%,870px);padding:0 30px;margin-top:28px}[data-variant=c] .group-intro{margin-bottom:22px}[data-variant=c] .question-list{border:1px solid #dce2eb;border-radius:12px;padding:0 30px;background:#fff}[data-variant=c] .question:first-child{border-top:none}[data-variant=c] .question:last-child{border-bottom:none}[data-variant=c] .choices{gap:0;border:1px solid #cbd4df;border-radius:7px;overflow:visible}[data-variant=c] .option{padding:12px 7px;min-height:70px;border-radius:0;border-right:1px solid #cbd4df;gap:7px;justify-content:flex-start}[data-variant=c] .option:first-child{border-radius:6px 0 0 6px}[data-variant=c] .option:last-child{border-right:0;border-radius:0 6px 6px 0}[data-variant=c] .option:has(input:checked){background:var(--select)}[data-variant=c] .option input:checked+.indicator{background:#fff}[data-variant=c] .question[data-text=true] .value{font-size:14px}
+/* Same DOM, values and order in every layout. Resize chooses one row only if a full readable scale fits. No hidden alternatives, wrap-around, or horizontal scroll. */
+[data-variant=a] .choices[data-vertical=true],[data-variant=c] .choices[data-vertical=true]{grid-template-columns:minmax(0,1fr);gap:4px}[data-variant=a] .choices[data-vertical=true] .option,[data-variant=c] .choices[data-vertical=true] .option{flex-direction:row;text-align:left;align-items:center;justify-content:flex-start;gap:12px;min-height:48px;padding:8px 10px;border-radius:5px}[data-variant=a] .choices[data-vertical=true] .label-stack,[data-variant=c] .choices[data-vertical=true] .label-stack{display:flex;flex-direction:row;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:0}[data-variant=a] .choices[data-vertical=true] .option:has(input:checked),[data-variant=c] .choices[data-vertical=true] .option:has(input:checked){background:var(--select)}[data-variant=c] .choices[data-vertical=true]{gap:0}[data-variant=c] .choices[data-vertical=true] .option{border-right:none;border-bottom:1px solid #cbd4df;border-radius:0}[data-variant=c] .choices[data-vertical=true] .option:first-child{border-radius:6px 6px 0 0}[data-variant=c] .choices[data-vertical=true] .option:last-child{border-bottom:0;border-radius:0 0 6px 6px}
+@media(max-width:620px){.page{margin:24px auto 48px;padding:0 20px}.exit{height:42px;padding:0 13px}.group-title{font-size:23px;line-height:1.27}.group-description{font-size:14px}.group-intro{margin-bottom:22px}.question{padding:20px 0 22px}.question-title{font-size:17px}.question-description{font-size:14px}.choices{margin-top:14px;gap:4px}.option{padding:5px 1px}.value{font-size:15px}.anchor{font-size:13px}.nav{margin-top:22px}.nav button{min-height:44px}.nav .next{min-width:105px}[data-variant=b] .question{grid-template-columns:1fr;row-gap:10px;padding:20px 0}[data-variant=b] .prompt{max-width:none;padding-top:0}[data-variant=b] .choices{grid-column:1;grid-row:auto}[data-variant=c] .page{padding:0 14px;margin:24px auto 48px}[data-variant=c] .group-intro{padding:0 6px}[data-variant=c] .question-list{padding:0 12px;border-radius:9px}[data-variant=c] .option{padding:10px 3px;min-height:65px}[data-variant=c] .nav{padding:0 6px}}
+@media(forced-colors:active){.indicator{border-color:ButtonText}.option input:checked+.indicator{border-color:Highlight}.option input:checked+.indicator:after{background:Highlight;forced-color-adjust:none}.option:has(input:focus-visible){outline:2px solid Highlight}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Revision: align navigation to the existing respondent page; keep a readable reason near disabled Next. */
+.exit{max-width:none;height:auto;min-height:0;margin:0;padding:8px 16px}.exit button{font-size:13px;gap:6px;padding:0;border:0;line-height:1.4}.exit svg{width:18px;height:18px;flex:0 0 18px}
+.group-title,.group-description,.question-title,.question-description,.question-error,.nav-hint,.value,.anchor{overflow-wrap:anywhere;word-break:normal}
+.prompt,.label-stack,.nav-hint{min-width:0;max-width:100%}.question-error{font-size:14px;line-height:1.5;margin:6px 0;color:#963f40}.question-error:empty{display:none}
+.choices[data-vertical=true]{grid-auto-rows:1fr;align-items:stretch}[data-variant=b] .choices{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr}
+[data-variant=c] .choices[data-vertical=true] .option:last-child{border-bottom:1px solid transparent}[data-variant=c] .choices[data-vertical=false] .option:last-child{border-right:1px solid transparent}
+.nav-wrap{margin-top:40px;display:flex;flex-direction:column;align-items:center;gap:12px}.nav{margin:0;justify-content:center;gap:12px;flex-wrap:wrap}.nav button{font-size:16px;font-weight:600;padding:12px 30px;border-radius:4px;min-height:44px}.nav .next{min-width:0}.nav-hint{margin:0;text-align:center;color:var(--muted);font-size:14px;line-height:1.45}
+@media(max-width:768px){.nav-wrap{margin-top:28px}.nav{width:min(236px,100%);flex-direction:column;align-items:stretch;gap:12px}.nav button,.nav .next{width:100%;min-width:0}.nav-hint{margin-inline:8px}[data-variant=c] .nav{padding:0}}
+</style></head><body data-variant="a">
+<header class="exit"><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5v16h6M10 12h10m-4-4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>Exit Survey</button></header>
+<main class="page"><div class="group-intro"><h1 class="group-title"></h1><p class="group-description"></p></div><form><div class="question-list"></div><div class="nav-wrap"><p id="next-hint" class="nav-hint" aria-live="polite"></p><nav class="nav" aria-label="Survey navigation"><button type="button">Previous</button><button class="next" type="submit" disabled aria-describedby="next-hint">Next</button></nav></div><p class="demo-status" role="status" aria-live="polite"></p></form></main>
+<script>
+const fixture = {
+  "title": "Experience with the questionnaire",
+  "description": "Please answer the following questions about the survey you just completed.",
+  "questions": [
+    {"id":"q1","question":"The questionnaire was easy to understand.","description":"","scale":["1","2","3","4","5"],"minLabel":"Strongly disagree","maxLabel":"Strongly agree","selection":"4"},
+    {"id":"q2","question":"How satisfied are you with the survey experience?","description":"","scale":["Very dissatisfied","Somewhat dissatisfied","Neither satisfied nor dissatisfied","Somewhat satisfied","Very satisfied"],"minLabel":"Very dissatisfied","maxLabel":"Very satisfied","selection":"Somewhat satisfied"},
+    {"id":"q3","question":"How confident are you that your answers reflect your views?","description":"Think about the answers you provided throughout this survey.","scale":["1","2","3","4","5","6","7"],"minLabel":"Not at all confident","maxLabel":"Completely confident","selection":""}
+  ]
+};
+const params = new URLSearchParams(location.search);
+const variant = params.get('variant') || 'a';
+if (!['a','b','c'].includes(variant)) throw new Error('Unknown variant');
+document.body.dataset.variant = variant;
+const make = (tag, klass, value) => {const e=document.createElement(tag);if(klass)e.className=klass;if(value!==undefined)e.textContent=value;return e;};
+const restore = params.has('restore') && !params.has('blank');
+const selections = new Map(); // absence is the missing Map entry, never an empty selected value
+const malformedIds = new Set();
+const allQuestions = params.has('stress') ? { ...fixture, questions: [
+ {id:'q1',question:'A two-point scale retains the original direction.',description:'Illustrative fixture',scale:['Never','Always'],minLabel:'Never',maxLabel:'Always',selection:''},
+ {id:'q2',question:'A six-point scale has no midpoint category.',description:'Illustrative fixture',scale:['1','2','3','4','5','6'],minLabel:'Completely unacceptable',maxLabel:'Completely acceptable',selection:'3'},
+ {id:'q3',question:'An eleven-point numeric scale must not hide alternatives.',description:'Illustrative fixture',scale:['0','1','2','3','4','5','6','7','8','9','10'],minLabel:'Not at all',maxLabel:'Completely',selection:''},
+ {id:'q5',question:'An authored descending four-point scale.',description:'Illustrative fixture',scale:['Very likely','Somewhat likely','Somewhat unlikely','Very unlikely'],minLabel:'Very likely',maxLabel:'Very unlikely',selection:''},
+ {id:'q6',question:'A ten-point numeric scale retains its authored endpoints.',description:'Illustrative fixture',scale:['1','2','3','4','5','6','7','8','9','10'],minLabel:'Lowest possible',maxLabel:'Highest possible',selection:''},
+ {id:'q4',question:'Full-length multilingual labels.',description:'Illustrative fixture',scale:['非常不同意','不同意','對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中','同意','非常同意'],minLabel:'非常不同意',maxLabel:'非常同意',selection:''},
+ {id:'q7',question:'A repeated six-point instrument uses the same scale.',description:'Illustrative fixture',scale:['1','2','3','4','5','6'],minLabel:'Completely unacceptable',maxLabel:'Completely acceptable',selection:''},
+]} : { ...fixture, questions: fixture.questions.map(q=>({...q,scale:[...q.scale]})) };
+const malformedFixture=params.get('invalid');
+if(malformedFixture){
+ const first=allQuestions.questions[0];
+ const cases={empty:{scale:['','0','1'],selection:''},whitespace:{scale:[' ','0','1'],selection:' '},duplicate:{scale:['0','1','1'],selection:'1'},emptyScale:{scale:[],selection:''},stale:{scale:['0','1','2'],selection:'3'},zero:{scale:['0','1','2'],selection:'0'}};
+ if(!cases[malformedFixture])throw new Error('Unknown validation fixture');
+ Object.assign(first,cases[malformedFixture]);
+}
+if(params.has('longHeading')){
+ allQuestions.title='Questionnairepresentationandaccessibilityverificationwithuninterruptedheadingtext';
+ allQuestions.description='Descriptionwithanuninterruptedlongwordthatmustwrapattwohundredpercenttextsize';
+ allQuestions.questions[0].question='Questionwithanuninterruptedlongwordthatmustwrapattwohundredpercenttextsize';
+ allQuestions.questions[0].description='Questiondescriptionwithanuninterruptedlongwordthatmustwrapindependently';
+}
+document.querySelector('h1').textContent=allQuestions.title;
+document.querySelector('.group-description').textContent=allQuestions.description;
+const navButton=document.querySelector('.next');
+const navHint=document.querySelector('#next-hint');
+const validValue=(q,value)=>typeof value==='string'&&value.trim().length>0&&q.scale.includes(value)&&!malformedIds.has(q.id);
+function update(){
+ const remaining=allQuestions.questions.filter(q=>!validValue(q,selections.get(q.id))).length;
+ navButton.disabled=remaining!==0;
+ if(malformedIds.size){navHint.textContent='This questionnaire needs correction before you can continue.';}
+ else if(remaining){navHint.textContent=remaining===1?'Answer the remaining required question to continue.':`Answer all ${remaining} remaining required questions to continue.`;}
+ else{navHint.textContent='All required questions answered.';}
+}
+const adapters=[];
+for(const q of allQuestions.questions){
+ const malformed=q.scale.length<2||q.scale.some(value=>typeof value!=='string'||!value.trim())||new Set(q.scale).size!==q.scale.length;
+ if(malformed) malformedIds.add(q.id);
+ const isNumeric=q.scale.length>0&&q.scale.every(x=> /^\s*[+-]?\d+(?:\.\d+)?\s*$/.test(x));
+ const field=make('section','question');field.dataset.text=String(!isNumeric);field.dataset.questionId=q.id;
+ const legend=make('div','prompt');const title=make('h2','question-title',q.question);title.id=`${q.id}-title`;legend.append(title);field.append(legend);
+ const descriptionIds=[];
+ if(q.description){const desc=make('p','question-description',q.description);desc.id=`${q.id}-desc`;legend.append(desc);descriptionIds.push(desc.id)}
+ const error=make('p','question-error');error.id=`${q.id}-error`;error.setAttribute('role','alert');legend.append(error);
+ const restored=restore&&validValue(q,q.selection)?q.selection:undefined;
+ const stale=restore&&!malformed&&typeof q.selection==='string'&&q.selection.trim().length>0&&!validValue(q,q.selection);
+ if(malformed){error.textContent='The questionnaire owner must correct these response options: the scale has an empty, repeated or missing answer choice.';descriptionIds.push(error.id)}
+ else if(stale){error.textContent='Your saved response is no longer available. Select an answer to continue.';descriptionIds.push(error.id)}
+ const choices=make('div','choices');choices.setAttribute('role','radiogroup');choices.setAttribute('aria-labelledby',title.id);choices.setAttribute('aria-required','true');if(descriptionIds.length)choices.setAttribute('aria-describedby',descriptionIds.join(' '));if(malformed)choices.setAttribute('aria-invalid','true');choices.style.setProperty('--count',Math.max(1,q.scale.length));choices.dataset.count=q.scale.length;choices.dataset.text=String(!isNumeric);
+ for(const [i,value] of q.scale.entries()){
+  const label=make('label','option');const input=make('input');input.type='radio';input.name=q.id;input.value=value;input.required=true;input.disabled=malformed;input.checked=restored!==undefined&&value===restored;
+  if(input.checked)selections.set(q.id,value);
+  const indicator=make('span','indicator');indicator.setAttribute('aria-hidden','true');
+  const text=make('span','label-stack');text.append(make('span','value',value.trim()?value:'[Empty response label]'));const anchor=i===0?q.minLabel:i===q.scale.length-1?q.maxLabel:'';
+  if(anchor&&anchor!==value)text.append(make('span','anchor',anchor));
+  label.append(input,indicator,text);choices.append(label);input.addEventListener('change',()=>{if(!input.checked||!validValue(q,value))return;selections.set(q.id,value);if(stale){error.textContent='';const ids=descriptionIds.filter(id=>id!==error.id);if(ids.length)choices.setAttribute('aria-describedby',ids.join(' '));else choices.removeAttribute('aria-describedby');}update()});
+ }
+ field.append(choices);document.querySelector('.question-list').append(field);
+ // The same DOM is reflowed, never replaced. Geometry is a prototype heuristic, not a psychometric constant.
+ const canvas=document.createElement('canvas').getContext('2d');
+ const needsVertical=()=>{if(malformed||q.scale.length<2)return true;const width=choices.clientWidth;const minCell=isNumeric?44:112;const gaps=variant==='c'?0:matchMedia('(max-width:620px)').matches?4:8;const cell=(width-(q.scale.length-1)*gaps)/q.scale.length;const pad=variant==='c'?14:8;const nodes=[...choices.querySelectorAll('.value,.anchor')];const unbroken=nodes.some(node=>{const st=getComputedStyle(node);canvas.font=`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;return node.textContent.split(/\s+/u).some(token=>canvas.measureText(token).width>cell-pad)});const long=q.scale.some(x=>x.length>36);return variant==='b'||cell<minCell||long||unbroken;};
+ // Identical authored scale signatures within this fixture use a single orientation; no new instrument ID is inferred in production.
+ adapters.push({choices,needsVertical,signature:JSON.stringify([q.scale,q.minLabel,q.maxLabel])});
+}
+function adaptAll(){
+ const byScale=new Map();
+ for(const a of adapters)byScale.set(a.signature,(byScale.get(a.signature)||false)||a.needsVertical());
+ for(const a of adapters)a.choices.dataset.vertical=String(byScale.get(a.signature));
+}
+const observer=new ResizeObserver(adaptAll);for(const a of adapters)observer.observe(a.choices);
+window.addEventListener('resize',adaptAll);document.fonts.ready.then(adaptAll);adaptAll();
+update();document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();if(!navButton.disabled)document.querySelector('.demo-status').textContent='Mock survey complete. No answers sent.'});
+</script></body></html>

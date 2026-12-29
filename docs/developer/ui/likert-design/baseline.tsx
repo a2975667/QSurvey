@@ -1,0 +1,23 @@
+// Local fixture using the actual current-main respondent page and CSS. No API or database calls.
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { MemoryRouter } from 'react-router-dom';
+import { MdExitToApp } from 'react-icons/md';
+import MultiQuestionSurveyPage from '../../../../client/src/pages/survey/components/MultiQuestionSurveyPage';
+import metadataSlice from '../../../../client/src/features/metadataSlice';
+import questionsSlice from '../../../../client/src/features/questionsSlice';
+import surveysSlice from '../../../../client/src/features/surveysSlice';
+import unifiedResponsesReducer, { setLikertSelection } from '../../../../client/src/features/unifiedResponsesSlice';
+import authReducer from '../../../../client/src/features/authSlice';
+import '../../../../client/src/index.css';
+import '../../../../client/src/App.css';
+import '../../../../client/src/pages/survey/survey.css';
+import fixture from './fixture.json';
+const store=configureStore({reducer:{metadata:metadataSlice.reducer,questions:questionsSlice.reducer,surveys:surveysSlice.reducer,unifiedResponses:unifiedResponsesReducer,auth:authReducer.reducer}});
+const payload=fixture.questions.map((q,position)=>({...q,_id:q.id,questionId:q.id,type:'likert',position,groupId:'fixture-group'}));
+store.dispatch({type:'questions/fetchSampleQuestions/fulfilled',payload,meta:{arg:'fixture'}});
+store.dispatch({type:'surveys/fetchSurveyData/fulfilled',payload:{questionGroups:[{id:'fixture-group',title:fixture.title,description:fixture.description}]},meta:{arg:'fixture'}});
+if(new URLSearchParams(location.search).has('restore'))for(const q of fixture.questions) if(q.selection) store.dispatch(setLikertSelection({questionId:q.id,selection:q.selection}));
+createRoot(document.getElementById('root')!).render(<Provider store={store}><MemoryRouter><div className="survey-container"><div className="survey-exit-bar"><button type="button" className="survey-exit-button"><MdExitToApp className="survey-exit-button-icon"/><span>Exit Survey</span></button></div><MultiQuestionSurveyPage onSubmit={()=>{}} questionIds={fixture.questions.map(q=>q.id)} hasNextPage hasPreviousPage onPreviousPage={()=>{}} primaryActionLabel="Next"/></div></MemoryRouter></Provider>);
