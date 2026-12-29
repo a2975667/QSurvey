@@ -7,6 +7,7 @@ describe('LikertService.createLikertQuestion', () => {
     const surveyId = new Types.ObjectId();
     const existingId = new Types.ObjectId();
     const savedId = new Types.ObjectId();
+    const legacyId = new Types.ObjectId();
 
     const likertModel = jest.fn().mockImplementation((data: any) => {
       const doc = {
@@ -32,7 +33,7 @@ describe('LikertService.createLikertQuestion', () => {
       getUserById: jest.fn().mockResolvedValue({ _id: userId }),
       getSurveyById: jest.fn().mockResolvedValue({
         _id: surveyId,
-        questions: [existingId],
+        questions: [existingId, legacyId.toHexString().toUpperCase(), existingId],
       }),
     };
 
@@ -64,10 +65,17 @@ describe('LikertService.createLikertQuestion', () => {
 
     expect(result._id.toString()).toBe(savedId.toString());
     expect(surveysService.updateSurveyQuestionsById).toHaveBeenCalledTimes(1);
-    const [calledUserId, calledSurveyId] =
+    const [calledUserId, calledSurveyId, capturedDto] =
       surveysService.updateSurveyQuestionsById.mock.calls[0];
     expect(calledUserId.toString()).toBe(userId.toString());
     expect(calledSurveyId.toString()).toBe(surveyId.toString());
+    expect(capturedQuestions).toEqual([
+      existingId.toHexString(), legacyId.toHexString(), existingId.toHexString(), savedId.toHexString(),
+    ]);
+    expect(capturedDto.questions[0]).toBe(existingId);
+    expect(capturedDto.questions[1]).toBeInstanceOf(Types.ObjectId);
+    expect(capturedDto.questions[2]).toBe(existingId);
+    expect(capturedDto.questions[3]).toBe(savedId);
 
     // Expect both the existing question and the newly saved Likert ID to be present
     expect(capturedQuestions).toContain(existingId.toString());

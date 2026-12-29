@@ -54,9 +54,16 @@ test('compressed request parsing survives trailing bytes and keeps serving', () 
         });
       }
       try {
+        const fields = {
+          value: 'ok',
+          questionId: 'ABCDEF0123456789ABCDEF01',
+          optionId: 'ABCDEF0123456789ABCDEF01',
+          uuid: 'response+opaque/測試',
+          uKey: 'key&value=01',
+        };
         for (const [type, text] of [
-          ['application/json', '{"value":"ok"}'],
-          ['application/x-www-form-urlencoded', 'value=ok'],
+          ['application/json', JSON.stringify(fields)],
+          ['application/x-www-form-urlencoded', new URLSearchParams(fields).toString()],
         ]) {
           for (const [encoding, compress] of [
             ['gzip', zlib.gzipSync], ['deflate', zlib.deflateSync],
@@ -65,7 +72,7 @@ test('compressed request parsing survives trailing bytes and keeps serving', () 
             const compressed = compress(Buffer.from(text));
             const valid = await send('/echo', compressed, type, encoding);
             assert.equal(valid.status, 200);
-            assert.deepEqual(JSON.parse(valid.text), { value: 'ok' });
+            assert.deepEqual(JSON.parse(valid.text), fields);
             // Deterministically exercise a decoder error after parsing completed,
             // the unhandled-error condition behind GHSA-27r3-jxmh-p828.
             decoders.at(-1).emit('error', new Error('late decompression error'));

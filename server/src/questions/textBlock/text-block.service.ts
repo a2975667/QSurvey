@@ -54,7 +54,11 @@ export class TextBlockService {
     );
 
     const updatedQuestionIds = [
-      ...currentQuestionIds.map((id) => new Types.ObjectId(id)),
+      ...currentQuestionIds.map((id, index) =>
+        currentQuestions[index] instanceof Types.ObjectId
+          ? currentQuestions[index]
+          : new Types.ObjectId(id),
+      ),
       savedQuestion._id as Types.ObjectId,
     ];
 

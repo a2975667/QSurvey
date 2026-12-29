@@ -63,7 +63,7 @@ describe('CoreService getQuestionsByManyIds', () => {
 
   it('returns [] when all IDs are invalid', async () => {
     const service = buildService();
-    const result = await service.getQuestionsByManyIds(['not-an-id'] as any);
+    const result = await service.getQuestionsByManyIds(['not-an-id', null, undefined] as any);
     expect(result).toEqual([]);
   });
 
@@ -96,6 +96,29 @@ describe('CoreService getQuestionsByManyIds', () => {
     const passedIds = textModel.find.mock.calls[0][0]._id.$in;
     expect(passedIds).toHaveLength(2);
     expect(passedIds[0]).toBeInstanceOf(Types.ObjectId);
+  });
+
+  it('keeps native lookup instances and filters invalid IDs without losing duplicate order', async () => {
+    const first = new Types.ObjectId();
+    const second = new Types.ObjectId();
+    const absent = new Types.ObjectId();
+    const duplicate = new Types.ObjectId(first.toHexString());
+    const firstDoc = { _id: first, type: 'text' };
+    const secondDoc = { _id: second, type: 'text' };
+    const model = createModelMock([secondDoc, firstDoc]);
+    const service = buildService({ text: model });
+
+    const results = await service.getQuestionsByManyIds([
+      first, 'invalid-id', second.toHexString().toUpperCase(), absent, duplicate,
+    ] as any);
+    const ids = model.find.mock.calls[0][0]._id.$in;
+    expect(ids).toHaveLength(4);
+    expect(ids[0]).toBe(first);
+    expect(ids[1]).toBeInstanceOf(Types.ObjectId);
+    expect(ids[1].toHexString()).toBe(second.toHexString());
+    expect(ids[2]).toBe(absent);
+    expect(ids[3]).toBe(duplicate);
+    expect(results).toEqual([firstDoc, secondDoc, firstDoc]);
   });
 
   it('returns selection question when present', async () => {

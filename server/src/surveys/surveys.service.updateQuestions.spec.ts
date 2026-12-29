@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { Types } from 'mongoose';
+import { mongo, Types } from 'mongoose';
 import { SurveysService } from './surveys.service';
 
 describe('SurveysService.updateSurveyQuestionsById', () => {
@@ -140,5 +140,54 @@ describe('SurveysService.updateSurveyQuestionsById', () => {
       { $set: { questions: [questionId] } },
       { new: true },
     );
+  });
+  it('preserves native IDs, canonicalizes legacy inputs and keeps duplicate positions', async () => {
+    const first = new Types.ObjectId();
+    const second = new Types.ObjectId();
+    const third = new Types.ObjectId();
+    const duplicate = new Types.ObjectId(first.toHexString());
+    const coreService = {
+      getUserById: jest.fn().mockResolvedValue({}),
+      getQuestionsByManyIds: jest.fn().mockResolvedValue([
+        { _id: third }, { _id: first }, { _id: second },
+      ]),
+    };
+    const { service, surveyModel } = buildService({ coreService });
+
+    await service.updateSurveyQuestionsById(userId, surveyId, {
+      questions: [first, second.toHexString().toUpperCase(), duplicate, { $oid: third.toHexString() }],
+    } as any);
+
+    const unique = coreService.getQuestionsByManyIds.mock.calls[0][0];
+    expect(unique.map((id: Types.ObjectId) => id.toHexString())).toEqual([
+      first.toHexString(), second.toHexString(), third.toHexString(),
+    ]);
+    expect(unique[0]).toBe(first);
+    const written = surveyModel.findByIdAndUpdate.mock.calls[0][1].$set.questions;
+    expect(written.map((id: Types.ObjectId) => id.toHexString())).toEqual([
+      first.toHexString(), second.toHexString(), first.toHexString(), third.toHexString(),
+    ]);
+    expect(written.every((id: any) => id instanceof Types.ObjectId)).toBe(true);
+    expect(written[0]).toBe(first);
+    expect(written[2]).toBe(duplicate);
+    expect(unique[1]).toBe(written[1]);
+    expect(unique[2]).toBe(written[3]);
+    // The old reconstruction produced these reference bytes. Identity
+    // preservation must not change the driver-level BSON payload.
+    const priorValues = [first, second, duplicate, third].map(
+      (id) => new Types.ObjectId(id.toHexString()),
+    );
+    expect(mongo.BSON.serialize({ questions: written })).toEqual(
+      mongo.BSON.serialize({ questions: priorValues }),
+    );
+  });
+
+  it.each(['invalid', { $oid: 'invalid' }])('rejects malformed IDs without querying or writing (%p)', async (id) => {
+    const { service, surveyModel, coreService } = buildService();
+    await expect(service.updateSurveyQuestionsById(userId, surveyId, {
+      questions: [id],
+    } as any)).rejects.toThrow('questionId is invalid');
+    expect(coreService.getQuestionsByManyIds).not.toHaveBeenCalled();
+    expect(surveyModel.findByIdAndUpdate).not.toHaveBeenCalled();
   });
 });

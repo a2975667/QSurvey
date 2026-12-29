@@ -64,6 +64,19 @@ describe('OptionIdService', () => {
     expect(options[0].optionId).toMatch(/^opt-[a-f0-9]{6}$/);
   });
 
+  it('preserves hex-shaped opaque IDs and hashes the original UTF-8 label', () => {
+    const opaqueId = 'ABCDEF0123456789ABCDEF01';
+    const originalLabel = '<b>Ä</b>' + 'Z'.repeat(100);
+    const options = [
+      { optionName: 'Existing', optionId: opaqueId },
+      { optionName: originalLabel, optionId: undefined as string | undefined },
+    ];
+    service.generateOptionIds(options);
+    expect(options[0].optionId).toBe(opaqueId);
+    // SHA-256 of the original HTML-bearing UTF-8 label, not the normalized slug.
+    expect(options[1].optionId).toBe('a' + 'z'.repeat(40) + '-518b34');
+  });
+
   it('throws when unique option ids exceed the safety cap', () => {
     const options: Array<{ optionName: string; description: string; optionId?: string }> = [
       { optionName: 'Alpha', description: '', optionId: 'alpha' },
