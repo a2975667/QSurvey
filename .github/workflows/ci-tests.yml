@@ -59,3 +59,39 @@ jobs:
       - name: Audit server production dependencies
         run: npm audit --omit=dev
         working-directory: server
+
+  database-compat:
+    name: MongoDB Compatibility (disposable)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    services:
+      mongodb:
+        image: mongo:7.0.26@sha256:8c3ce64d1a433bf57ea79035b48a38ea3e532997a1328fe3266e2e2e8bfb41b6
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Use Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install server dependencies
+        run: npm ci
+        working-directory: server
+      - name: Exercise actual MongoDB operations
+        env:
+          QSURVEY_COMPAT_PROVIDER: mongodb
+          QSURVEY_COMPAT_MONGO_URI: mongodb://127.0.0.1:27017/qsurvey_compat_ci
+        run: npx --no-install jest --config test/jest-db-compat.json --runInBand
+        working-directory: server

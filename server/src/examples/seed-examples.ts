@@ -1,6 +1,7 @@
 import { Collection, connect, Connection, Types } from 'mongoose';
 import { QUESTIONS_COLLECTION } from '../questions/schemas/constants';
 import { EXAMPLE_SURVEYS } from './example-surveys';
+import { resolveDatabaseConfig, DatabaseConfigurationError } from '../config/database-config';
 
 const insertIfMissing = (
   collection: Collection,
@@ -39,7 +40,21 @@ export async function seedExamples(connection: Connection): Promise<string[]> {
 }
 
 async function main() {
-  const { connection } = await connect(process.env.MONGO_URI);
+  // Production takes runtime environment variables only, just like AppModule.
+  if (process.env.NODE_ENV !== 'production') {
+    try {
+      process.loadEnvFile('.env.development');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw new DatabaseConfigurationError('Could not load .env.development.');
+      }
+    }
+  }
+  const { uri } = resolveDatabaseConfig(
+    process.env.DB_PROVIDER,
+    process.env.MONGO_URI,
+  );
+  const { connection } = await connect(uri);
   try {
     const added = await seedExamples(connection);
     console.log(
@@ -54,7 +69,17 @@ async function main() {
 
 if (require.main === module) {
   main().catch((error) => {
-    console.error(error);
+    if (error instanceof DatabaseConfigurationError) {
+      console.error(error.message);
+    } else {
+      // Driver messages may contain connection-string details. Keep a safe
+      // error class and numeric server code for diagnosis without the URI.
+      const errorName = error instanceof Error && /^[A-Za-z][A-Za-z0-9]*Error$/.test(error.name)
+        ? error.name
+        : 'Error';
+      const code = typeof error?.code === 'number' ? ` (code ${error.code})` : '';
+      console.error(`Example survey installation failed: ${errorName}${code}.`);
+    }
     process.exitCode = 1;
   });
 }
