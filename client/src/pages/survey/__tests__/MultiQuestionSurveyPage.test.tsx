@@ -31,7 +31,7 @@ jest.mock(
   { virtual: true },
 );
 
-const buildStore = () => {
+const buildStore = (required?: boolean, multiline = false) => {
   const metadataState = metadataSlice.reducer(undefined, { type: '@@INIT' });
   const surveysState = surveysSlice.reducer(undefined, { type: '@@INIT' });
   const unifiedState = unifiedResponsesReducer(undefined, { type: '@@INIT' });
@@ -57,7 +57,8 @@ const buildStore = () => {
         description: '',
         status: 'Incomplete',
         position: 1,
-        multiline: false,
+        multiline,
+        required,
         maxLength: 120,
       },
     },
@@ -115,6 +116,45 @@ describe('MultiQuestionSurveyPage', () => {
       fireEvent.click(submitButton);
     });
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])('allows untouched, whitespace and erased optional text (multiline: %p)', (multiline) => {
+    const store = buildStore(false, multiline);
+    render(
+      <Provider store={store}>
+        <MultiQuestionSurveyPage onSubmit={jest.fn()} hasNextPage />
+      </Provider>,
+    );
+    const nextButton = screen.getByRole('button', { name: 'Next' });
+    expect(nextButton).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('3'));
+    expect(nextButton).toBeEnabled();
+    const input = screen.getByPlaceholderText('Type your answer here...');
+    expect(input).toHaveAttribute('maxlength', '120');
+    fireEvent.change(input, { target: { value: '   ' } });
+    expect(nextButton).toBeEnabled();
+    fireEvent.change(input, { target: { value: 'Feedback' } });
+    fireEvent.change(input, { target: { value: '' } });
+    expect(nextButton).toBeEnabled();
+  });
+
+  it.each([true, undefined])('blocks blank required text (required: %p)', (required) => {
+    const store = buildStore(required);
+    render(
+      <Provider store={store}>
+        <MultiQuestionSurveyPage onSubmit={jest.fn()} />
+      </Provider>,
+    );
+    fireEvent.click(screen.getByLabelText('3'));
+    const submitButton = screen.getByRole('button', { name: /submit responses/i });
+    expect(submitButton).toBeDisabled();
+    const input = screen.getByPlaceholderText('Type your answer here...');
+    fireEvent.change(input, { target: { value: '   ' } });
+    expect(submitButton).toBeDisabled();
+    fireEvent.change(input, { target: { value: 'Feedback' } });
+    expect(submitButton).toBeEnabled();
+    fireEvent.change(input, { target: { value: '' } });
+    expect(submitButton).toBeDisabled();
   });
 
   it('renders text blocks and allows navigation without answers', () => {

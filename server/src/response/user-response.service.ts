@@ -482,11 +482,45 @@ export class UserResponseService {
     this._validateSurveyAvaliable(surveyMetadata);
     this._validateSKeySetting(surveyMetadata, createBatchQuestionResponsesDto);
 
+    const responses = createBatchQuestionResponsesDto.responses ?? [];
+    const skippedQuestionIds =
+      createBatchQuestionResponsesDto.skippedQuestionIds ?? [];
+    const canonicalId = (id: Types.ObjectId | string) =>
+      id.toString().toLowerCase();
+    const surveyQuestionIds = new Set(
+      (surveyMetadata.questions ?? []).map(canonicalId),
+    );
+    for (const questionId of skippedQuestionIds) {
+      // Read persisted fields without subtype defaults marking legacy text optional.
+      const question = await this.questionModel
+        .findById(new Types.ObjectId(questionId.toString()))
+        .lean()
+        .exec();
+      if (
+        !surveyQuestionIds.has(canonicalId(questionId)) ||
+        !question ||
+        detectQuestionType(question) !== 'text' ||
+        (question as any).required !== false
+      ) {
+        throw new BadRequestException(
+          'Only optional text questions in this survey may be skipped [URS0603]',
+        );
+      }
+      if (
+        responses.some(
+          (response) =>
+            canonicalId(response.questionId) === canonicalId(questionId),
+        )
+      ) {
+        throw new BadRequestException(
+          'A question cannot be answered and skipped in the same batch [URS0604]',
+        );
+      }
+    }
+
     let surveyResponse = null as SurveyResponseDocument | null;
     const textBlockIds = await this._getTextBlockQuestionIds(
-      createBatchQuestionResponsesDto.responses.map(
-        (response) => response.questionId,
-      ),
+      responses.map((response) => response.questionId),
     );
 
     if (createBatchQuestionResponsesDto.uuid) {
@@ -496,7 +530,7 @@ export class UserResponseService {
 
       this._ensureSurveyAssociation(
         surveyResponse,
-        createBatchQuestionResponsesDto.surveyId.toString(),
+        canonicalId(createBatchQuestionResponsesDto.surveyId),
       );
 
       this._validateUUIDCorrect(
@@ -512,11 +546,16 @@ export class UserResponseService {
 
       if (
         createBatchQuestionResponsesDto.surveyResponseId &&
-        surveyResponse._id.toString() !==
-          createBatchQuestionResponsesDto.surveyResponseId.toString()
+        canonicalId(surveyResponse._id) !==
+          canonicalId(createBatchQuestionResponsesDto.surveyResponseId)
       ) {
         throw new BadRequestException(
           'Survey response mismatch for provided UUID [URS0601]',
+        );
+      }
+      if (surveyResponse.status === 'Complete') {
+        throw new BadRequestException(
+          'Completed survey responses cannot be modified [URS0605]',
         );
       }
     } else {
@@ -542,7 +581,37 @@ export class UserResponseService {
     const questionResponseIds: Types.ObjectId[] = [];
     let latestNavigatorSnapshot: NavigatorSnapshot | undefined;
 
-    for (const response of createBatchQuestionResponsesDto.responses) {
+    if (skippedQuestionIds.length) {
+      // These fields are Mixed, so older responses may contain either ID form.
+      const idForms = (id: Types.ObjectId) => {
+        const value = canonicalId(id);
+        return [value, new Types.ObjectId(value), new RegExp(`^${value}$`, 'i')];
+      };
+      const skippedResponseFilter = {
+        surveyResponseId: { $in: idForms(surveyResponse._id) },
+        questionId: { $in: skippedQuestionIds.flatMap(idForms) },
+      };
+      const staleResponses = await this.questionResponseModel
+        .find(skippedResponseFilter)
+        .select('_id')
+        .exec();
+      if (staleResponses.length) {
+        const staleResponseIds = staleResponses.map((response) => response._id);
+        // Unlink first so a failed write can be retried without dangling references.
+        await this.surveyResponseModel
+          .findByIdAndUpdate(surveyResponse._id, {
+            $pull: {
+              questionResponses: { $in: staleResponseIds.flatMap(idForms) },
+            },
+          })
+          .exec();
+        await this.questionResponseModel
+          .deleteMany({ _id: { $in: staleResponseIds } })
+          .exec();
+      }
+    }
+
+    for (const response of responses) {
       const responseQuestionId =
         response.questionId?.toString?.() ?? String(response.questionId);
       if (textBlockIds.has(responseQuestionId)) {
@@ -1551,7 +1620,7 @@ export class UserResponseService {
     }
 
     const responseSurveyId = surveyResponse.surveyId
-      ? surveyResponse.surveyId.toString()
+      ? surveyResponse.surveyId.toString().toLowerCase()
       : undefined;
     if (!responseSurveyId) {
       throw new BadRequestException(
@@ -1559,7 +1628,7 @@ export class UserResponseService {
       );
     }
 
-    if (responseSurveyId !== expectedSurveyId) {
+    if (responseSurveyId !== expectedSurveyId.toLowerCase()) {
       throw new BadRequestException(
         'Survey response does not belong to provided survey [URS0493]',
       );

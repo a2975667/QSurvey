@@ -9,6 +9,7 @@ export type QuestionSubmission = {
 export type NonQvBatchBuildResult = {
   responses: Array<{ questionId: string; responseContent: any }>;
   unanswered: string[];
+  skippedQuestionIds: string[];
 };
 
 export function buildQuestionSubmission(
@@ -249,13 +250,24 @@ export function buildQuestionSubmission(
 export function buildNonQvBatchPayload(params: {
   unifiedState: UnifiedResponsesState;
   questionIds: string[];
+  questionsById?: Record<string, { type: string; required?: boolean }>;
 }): NonQvBatchBuildResult {
-  const { unifiedState, questionIds } = params;
+  const { unifiedState, questionIds, questionsById } = params;
   const responses: Array<{ questionId: string; responseContent: any }> = [];
   const unanswered: string[] = [];
+  const skippedQuestionIds: string[] = [];
 
   questionIds.forEach((questionId) => {
     const state = unifiedState.byQuestionId?.[questionId];
+    const question = questionsById?.[questionId];
+    if (
+      question?.type === 'text' &&
+      question.required === false &&
+      (!state || (state.type === 'text' && !state.text?.trim()))
+    ) {
+      skippedQuestionIds.push(questionId);
+      return;
+    }
     if (!state) {
       unanswered.push(questionId);
       return;
@@ -272,5 +284,5 @@ export function buildNonQvBatchPayload(params: {
   // Deterministic ordering by questionId
   responses.sort((a, b) => a.questionId.localeCompare(b.questionId));
 
-  return { responses, unanswered };
+  return { responses, unanswered, skippedQuestionIds };
 }

@@ -30,6 +30,11 @@ export class CreateTextQuestionDto {
   @IsNotEmpty()
   surveyId: Types.ObjectId;
 
+  @ApiProperty({ required: false, default: true })
+  @IsBoolean()
+  @IsOptional()
+  required?: boolean;
+
   @ApiProperty()
   @IsBoolean()
   @IsNotEmpty()

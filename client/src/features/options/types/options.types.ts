@@ -163,11 +163,12 @@ export interface IFetchSurveyResponseByUUIDPayload {
 
 export interface IBatchQuestionResponsesPayload {
   surveyId: string;
-  responses: Array<{
+  responses?: Array<{
     questionId: string;
     responseContent: any;
     navigator?: IQvNavigatorSnapshotPayload;
   }>;
+  skippedQuestionIds?: string[];
   uuid?: string;
   surveyResponseId?: string;
   sKey?: string;

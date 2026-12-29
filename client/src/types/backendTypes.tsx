@@ -5,6 +5,7 @@ export interface IBackendQuestion {
     type: string;
     position?: number; // this should be fixed to not optional
     groupId?: string;
+    required?: boolean;
     
     // QS Question properties
     options?: IBackendQsOptions[];
@@ -14,7 +15,6 @@ export interface IBackendQuestion {
     // Selection Question properties
     selectionMode?: string;
     displayControl?: string;
-    required?: boolean;
     minSelections?: number;
     maxSelections?: number;
     randomizeOptions?: boolean;

@@ -53,6 +53,7 @@ export class TextService {
     const createdTextQuestion = new this.textModel({
       ...createTextQuestionDto,
       type: 'text',
+      required: createTextQuestionDto.required !== false,
       groupId
     });
     

@@ -68,6 +68,7 @@ interface LikertQuestion extends BaseQuestion {
 interface TextQuestion extends BaseQuestion {
   type: 'text';
   multiline: boolean;
+  required: boolean;
   maxLength?: number;
 }
 
@@ -781,6 +782,10 @@ const SurveyEdit: React.FC = () => {
         question: questionFormData.question || '',
         description: questionFormData.description || '',
         multiline: previous.type === 'text' ? !!previous.multiline : false,
+        required:
+          previous.type === 'text' && typeof previous.required === 'boolean'
+            ? previous.required
+            : true,
         maxLength:
           previous.type === 'text' && typeof previous.maxLength === 'number'
             ? previous.maxLength
@@ -928,6 +933,11 @@ const SurveyEdit: React.FC = () => {
             parsedValue === undefined || Number.isNaN(parsedValue)
               ? undefined
               : parsedValue
+        } as TextQuestion);
+      } else if (name === 'required') {
+        setQuestionFormData({
+          ...textQuestion,
+          required: (e.target as HTMLInputElement).checked
         } as TextQuestion);
       }
     } else if (questionType === 'text_block') {
@@ -1267,6 +1277,12 @@ const SurveyEdit: React.FC = () => {
           : question._doc && typeof question._doc.maxLength === 'number'
           ? question._doc.maxLength
           : undefined;
+      const required =
+        typeof question.required === 'boolean'
+          ? question.required
+          : question._doc && typeof question._doc.required === 'boolean'
+          ? question._doc.required
+          : true;
       const groupId =
         question.groupId ||
         (question._doc && question._doc.groupId) ||
@@ -1278,6 +1294,7 @@ const SurveyEdit: React.FC = () => {
         question: questionText,
         description: questionDesc,
         multiline,
+        required,
         maxLength,
         groupId,
         respondentResultsEnabled: false
@@ -2965,6 +2982,27 @@ const SurveyEdit: React.FC = () => {
                   <>
                       <div className="text-settings-section">
                       <h4 className="settings-section-title">Text Question Settings</h4>
+
+                      <div className="text-setting-row">
+                        <div className="text-setting-label">
+                          <strong>Require a response</strong>
+                          <br />
+                          <span className="setting-help-text">
+                            Respondents must answer this question before continuing.
+                          </span>
+                        </div>
+                        <label className="toggle text-setting-control">
+                          <input
+                            type="checkbox"
+                            name="required"
+                            aria-label="Require a response"
+                            checked={(questionFormData as TextQuestion).required}
+                            onChange={handleSettingChange}
+                            className="toggle-input"
+                          />
+                          <span className="toggle-slider" />
+                        </label>
+                      </div>
 
                       <div className="text-setting-row">
                         <div className="text-setting-label">

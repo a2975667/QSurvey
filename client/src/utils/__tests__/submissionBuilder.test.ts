@@ -215,6 +215,52 @@ describe('submissionBuilder', () => {
     expect(unanswered).toContain('text');
   });
 
+  it.each([undefined, '', '   '])('skips optional text with answer %p', (text) => {
+    const state: UnifiedResponsesState = {
+      ...BASE_STATE,
+      byQuestionId: {
+        likert: { type: 'likert', questionId: 'likert', selection: '3' },
+        ...(text === undefined ? {} : {
+          text: { type: 'text' as const, questionId: 'text', text },
+        }),
+      },
+    };
+    const result = buildNonQvBatchPayload({
+      unifiedState: state,
+      questionIds: ['likert', 'text'],
+      questionsById: { text: { type: 'text', required: false } },
+    });
+    expect(result.responses.map((response) => response.questionId)).toEqual(['likert']);
+    expect(result.unanswered).toEqual([]);
+    expect(result.skippedQuestionIds).toEqual(['text']);
+  });
+
+  it.each([true, undefined])('keeps blank text required when required is %p', (required) => {
+    const result = buildNonQvBatchPayload({
+      unifiedState: {
+        ...BASE_STATE,
+        byQuestionId: { text: { type: 'text', questionId: 'text', text: '   ' } },
+      },
+      questionIds: ['text'],
+      questionsById: { text: { type: 'text', required } },
+    });
+    expect(result.unanswered).toEqual(['text']);
+    expect(result.skippedQuestionIds).toEqual([]);
+  });
+
+  it('preserves nonblank optional text without trimming it', () => {
+    const result = buildNonQvBatchPayload({
+      unifiedState: {
+        ...BASE_STATE,
+        byQuestionId: { text: { type: 'text', questionId: 'text', text: ' feedback ' } },
+      },
+      questionIds: ['text'],
+      questionsById: { text: { type: 'text', required: false } },
+    });
+    expect(result.responses).toEqual([{ questionId: 'text', responseContent: { text: ' feedback ' } }]);
+    expect(result.skippedQuestionIds).toEqual([]);
+  });
+
   it('sorts responses deterministically', () => {
     const state: UnifiedResponsesState = {
       ...BASE_STATE,

@@ -598,9 +598,10 @@ const SurveyView = () => {
         ? questionIdsOverride
         : nonQvQuestionIdsOrdered;
 
-    const { responses: formattedResponses, unanswered } = buildNonQvBatchPayload({
+    const { responses: formattedResponses, unanswered, skippedQuestionIds } = buildNonQvBatchPayload({
       unifiedState,
       questionIds: nonQvQuestionIds,
+      questionsById: questions.byId,
     });
 
     if (unanswered.length > 0) {
@@ -608,14 +609,15 @@ const SurveyView = () => {
       return { success: false, surveyId };
     }
 
-    if (formattedResponses.length === 0) {
+    if (formattedResponses.length === 0 && skippedQuestionIds.length === 0) {
       alert('No responses to submit.');
       return { success: false, surveyId };
     }
 
     const batchPayload = {
       surveyId,
-      responses: formattedResponses,
+      responses: formattedResponses.length > 0 ? formattedResponses : undefined,
+      skippedQuestionIds: skippedQuestionIds.length > 0 ? skippedQuestionIds : undefined,
       uuid: unifiedState.uuid || metadata.resumeUuid,
       surveyResponseId: unifiedState.surveyResponseId || undefined,
       sKey: metadata.sKey,

@@ -24,6 +24,9 @@ export class TextInputQuestion extends Question {
   @Prop({ default: false })
   multiline: boolean;
 
+  @Prop({ default: true })
+  required?: boolean;
+
   @Prop({ required: false })
   maxLength?: number;
   
