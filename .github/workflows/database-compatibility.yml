@@ -13,16 +13,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-    services:
-      mongodb:
-        image: mongo:7.0.26@sha256:8c3ce64d1a433bf57ea79035b48a38ea3e532997a1328fe3266e2e2e8bfb41b6
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 12
+    env:
+      MONGODB_IMAGE: mongo:7.0.26@sha256:8c3ce64d1a433bf57ea79035b48a38ea3e532997a1328fe3266e2e2e8bfb41b6
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,9 +38,43 @@ jobs:
       - name: Exercise actual MongoDB operations
         env:
           QSURVEY_COMPAT_PROVIDER: mongodb
-          QSURVEY_COMPAT_MONGO_URI: mongodb://127.0.0.1:27017/qsurvey_compat_ci
-        run: node --test test/db-compat.integration.cjs
+          QSURVEY_COMPAT_MONGO_URI: mongodb://127.0.0.1:27017/qsurvey_compat_ci?replicaSet=rs0&directConnection=true
+        run: |
+          set -euo pipefail
+          docker run --detach --name qsurvey-mongodb \
+            --publish 127.0.0.1:27017:27017 \
+            "$MONGODB_IMAGE" --replSet rs0 --bind_ip_all
+          # A standalone mongod cannot exercise Mongoose's normal retryable
+          # writes or transaction path. Initialize an isolated one-node replica set.
+          for attempt in {1..60}; do
+            if docker exec qsurvey-mongodb mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -qx 1; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              echo "::error::MongoDB did not respond to a ping within 120 seconds."
+              exit 1
+            fi
+            sleep 2
+          done
+          docker exec qsurvey-mongodb mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          for attempt in {1..60}; do
+            if docker exec qsurvey-mongodb mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -qx true; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              echo "::error::MongoDB replica set did not elect a primary within 120 seconds."
+              exit 1
+            fi
+            sleep 2
+          done
+          node --test test/db-compat.integration.cjs
         working-directory: server
+      - name: Remove disposable MongoDB
+        if: always()
+        run: |
+          if docker container inspect qsurvey-mongodb >/dev/null 2>&1; then
+            docker rm --force --volumes qsurvey-mongodb
+          fi
 
   documentdb-local:
     name: DocumentDB Local Compatibility (disposable)
@@ -83,8 +109,11 @@ jobs:
           QSURVEY_COMPAT_PROVIDER: azure-documentdb
         run: |
           set -euo pipefail
-          export USERNAME=qsurvey_ci
-          export PASSWORD="QSurveyCi-$(openssl rand -hex 24)"
+          # Generate both credentials for this one throwaway container. They
+          # are never checked into Git or reused for a real database.
+          export USERNAME="$(openssl rand -hex 12)"
+          export PASSWORD="$(openssl rand -base64 36)"
+          echo "::add-mask::$USERNAME"
           echo "::add-mask::$PASSWORD"
           docker run --detach --name qsurvey-documentdb \
             --publish 127.0.0.1:10260:10260 \
@@ -93,7 +122,14 @@ jobs:
             "$DOCUMENTDB_LOCAL_IMAGE"
           # Only this disposable, loopback-bound fixture uses a self-signed TLS
           # certificate. Never set a process-wide TLS override or alter app TLS.
-          export QSURVEY_COMPAT_MONGO_URI="mongodb://qsurvey_ci:${PASSWORD}@127.0.0.1:10260/qsurvey_compat_ci?authSource=admin&authMechanism=SCRAM-SHA-256&tls=true&tlsAllowInvalidCertificates=true&directConnection=true&retryWrites=false"
+          QSURVEY_COMPAT_MONGO_URI="$(node <<'NODE'
+          const uri = new URL('mongodb://127.0.0.1:10260/qsurvey_compat_ci?authSource=admin&authMechanism=SCRAM-SHA-256&tls=true&tlsAllowInvalidCertificates=true&directConnection=true&retryWrites=false');
+          uri.username = process.env.USERNAME;
+          uri.password = process.env.PASSWORD;
+          process.stdout.write(uri.toString());
+          NODE
+          )"
+          export QSURVEY_COMPAT_MONGO_URI
           echo "::add-mask::$QSURVEY_COMPAT_MONGO_URI"
           # A protocol-level authenticated ping proves readiness independent of
           # changes to the image's startup log format.

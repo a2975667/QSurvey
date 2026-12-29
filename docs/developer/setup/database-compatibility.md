@@ -28,13 +28,13 @@ read/write operations and sessions; production credentials must never be used.
 
 From `server/`, inject `QSURVEY_COMPAT_MONGO_URI` from an approved secret source,
 then run the command for the desired provider. The sample local URI below is
-only for a new disposable MongoDB:
+only for a new disposable MongoDB replica set initialized as rs0:
 
 ```sh
 npm ci
 npm run build
 QSURVEY_COMPAT_PROVIDER=mongodb \
-QSURVEY_COMPAT_MONGO_URI=mongodb://127.0.0.1:27017/qsurvey_compat_local \
+QSURVEY_COMPAT_MONGO_URI='mongodb://127.0.0.1:27017/qsurvey_compat_local?replicaSet=rs0&directConnection=true' \
 node --test test/db-compat.integration.cjs
 
 # QSURVEY_COMPAT_MONGO_URI already injected with a nonproduction Azure URI:
@@ -58,16 +58,18 @@ parallel jobs. Both explicitly check out and verify the same GitHub candidate
 SHA, including the PR merge candidate on pull requests, and install the same
 locked dependencies and Node 24.22.2 runtime:
 
-- A pinned disposable MongoDB 7.0.26 service exercises the unsupported-transaction
-  fallback. A replica-set connection can run the scenario to exercise actual
-  transaction rollback.
+- A pinned disposable MongoDB 7.0.26 single-member replica set exercises the
+  normal retryable-write and transaction paths. The fixture starts a local
+  mongod, initializes the replica set, waits for a writable primary, runs the
+  shared scenario, and removes the container and anonymous volumes.
 - The official DocumentDB Local image uses the same MongoDB protocol and the
   `azure-documentdb` app configuration. It is pinned to the stable 1.0 series
   patch `pg17-1.0.1` (immutable [published manifest digest](https://github.com/documentdb/documentdb/pkgs/container/documentdb%2Fdocumentdb-local/1537487216?tag=pg17-1.0.1)).
   The [official development-loop instructions](https://learn.microsoft.com/en-us/azure/documentdb/development-loop)
   recommend the local image for CI. Both jobs test the same compiled application,
   same schema and same fixture scenario. Only provider/connection configuration
-  differs. DocumentDB Local receives an ephemeral synthetic password, binds to
+  differs. DocumentDB Local receives an independently generated ephemeral username and
+  password, binds to
   loopback, disables usage telemetry and is removed with its anonymous volumes
   even after a failed test. Its fixture URI uses the official self-signed TLS
   option on loopback only; no app or production TLS setting is modified.
@@ -108,8 +110,8 @@ version from its control plane when `buildInfo` alone is insufficient.
 
 | Provider | Runtime stack | Actual database version | Evidence |
 |---|---|---|---|
-| MongoDB | Node 24.24.0, Mongoose 9.13.6, MongoDB driver 7.9.1 | MongoDB 7.0.26 service healthy in CI; no operations verified | The isolated development runtime could not start MongoDB 8.0.17 (CPU topology information unavailable) or MongoDB 7.0.26 (startup operation not permitted). All 275 server tests, the build and compressed request parsing passed. The first CI MongoDB container became healthy, but Jest could not parse the ESM htmlparser2 dependency before app boot. The native Node runner replaces that test-only loader; the actual database scenario awaits a new CI result. |
-| DocumentDB Local | Same application stack | Stable pg17-1.0.1, pinned image; operations pending CI | Shared native test and disposable container configured; local execution awaits a Docker-capable runner. |
+| MongoDB | Node 24.24.0, Mongoose 9.13.6, MongoDB driver 7.9.1 | MongoDB 7.0.26 replica-set scenario awaits CI | The isolated development runtime could not start MongoDB 8.0.17 (CPU topology information unavailable) or MongoDB 7.0.26 (startup operation not permitted). All 275 server tests, the build and compressed request parsing passed. The first CI MongoDB container became healthy, but Jest could not parse the ESM htmlparser2 dependency before app boot. The native runner subsequently reached MongoDB on CI run 52621254187 but the standalone engine rejected retryable writes; the replica-set correction awaits a new CI result. |
+| DocumentDB Local | Same application stack | Stable pg17-1.0.1, pinned image | Passed the shared native operation scenario in CI run 52621254187; the credential-construction correction awaits re-verification. |
 | Managed Azure DocumentDB | Same application stack | Not verified | Separate manual run requires an explicitly authorized nonproduction endpoint. Record actual managed-service compatibility evidence before declaring managed support. |
 
 The target is the product described by the [Azure DocumentDB compatibility
