@@ -1,0 +1,5787 @@
+{
+  "prototype": [
+    {
+      "variant": "a",
+      "viewport": "desktop",
+      "fixture": "normal",
+      "results": {
+        "width": 1280,
+        "scrollWidth": 1280,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 78.734375,
+            "clip": false,
+            "centers": [
+              342.390625,
+              491.1875,
+              639.984375,
+              788.78125,
+              937.59375
+            ],
+            "centerGaps": [
+              148.796875,
+              148.796875,
+              148.796875,
+              148.8125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 74,
+            "clip": false,
+            "centers": [
+              342.390625,
+              491.1875,
+              639.984375,
+              788.78125,
+              937.59375
+            ],
+            "centerGaps": [
+              148.796875,
+              148.796875,
+              148.796875,
+              148.8125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": false,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 96.28125,
+            "clip": false,
+            "centers": [
+              321.140625,
+              427.421875,
+              533.703125,
+              639.984375,
+              746.28125,
+              852.5625,
+              958.84375
+            ],
+            "centerGaps": [
+              106.28125,
+              106.28125,
+              106.28125,
+              106.296875,
+              106.28125,
+              106.28125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "a",
+      "viewport": "desktop",
+      "fixture": "stress",
+      "results": {
+        "width": 1280,
+        "scrollWidth": 1280,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 74,
+            "clip": false,
+            "centers": [
+              454,
+              826
+            ],
+            "centerGaps": [
+              372
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": false,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 96.28125,
+            "clip": false,
+            "centers": [
+              330,
+              454,
+              578,
+              702,
+              826,
+              950
+            ],
+            "centerGaps": [
+              124,
+              124,
+              124,
+              124,
+              124
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              716.40625,
+              768.40625,
+              820.40625,
+              872.40625,
+              924.40625,
+              976.40625,
+              1028.40625,
+              1080.40625,
+              1132.40625,
+              1184.40625,
+              1236.40625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": false,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 74,
+            "clip": false,
+            "centers": [
+              361,
+              547,
+              733,
+              919
+            ],
+            "centerGaps": [
+              186,
+              186,
+              186
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": false,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 66.390625,
+            "clip": false,
+            "centers": [
+              305.1875,
+              379.59375,
+              453.984375,
+              528.390625,
+              602.796875,
+              677.1875,
+              751.59375,
+              825.984375,
+              900.390625,
+              974.796875
+            ],
+            "centerGaps": [
+              74.40625,
+              74.390625,
+              74.40625,
+              74.40625,
+              74.390625,
+              74.40625,
+              74.390625,
+              74.40625,
+              74.40625
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1835.96875,
+              1887.96875,
+              1939.96875,
+              1991.96875,
+              2043.96875
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": false,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 96.28125,
+            "clip": false,
+            "centers": [
+              330,
+              454,
+              578,
+              702,
+              826,
+              950
+            ],
+            "centerGaps": [
+              124,
+              124,
+              124,
+              124,
+              124
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "a",
+      "viewport": "tablet",
+      "fixture": "normal",
+      "results": {
+        "width": 768,
+        "scrollWidth": 768,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 78.734375,
+            "clip": false,
+            "centers": [
+              99.1875,
+              241.59375,
+              383.984375,
+              526.390625,
+              668.78125
+            ],
+            "centerGaps": [
+              142.40625,
+              142.390625,
+              142.40625,
+              142.390625
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 74,
+            "clip": false,
+            "centers": [
+              99.1875,
+              241.59375,
+              383.984375,
+              526.390625,
+              668.78125
+            ],
+            "centerGaps": [
+              142.40625,
+              142.390625,
+              142.40625,
+              142.390625
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": false,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 93.703125,
+            "clip": false,
+            "centers": [
+              78.84375,
+              180.5625,
+              282.28125,
+              383.984375,
+              485.703125,
+              587.421875,
+              689.140625
+            ],
+            "centerGaps": [
+              101.71875,
+              101.71875,
+              101.703125,
+              101.71875,
+              101.71875,
+              101.71875
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "a",
+      "viewport": "tablet",
+      "fixture": "stress",
+      "results": {
+        "width": 768,
+        "scrollWidth": 768,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 74,
+            "clip": false,
+            "centers": [
+              206,
+              562
+            ],
+            "centerGaps": [
+              356
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": false,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 96.28125,
+            "clip": false,
+            "centers": [
+              87.328125,
+              205.984375,
+              324.65625,
+              443.3125,
+              561.984375,
+              680.65625
+            ],
+            "centerGaps": [
+              118.65625,
+              118.671875,
+              118.65625,
+              118.671875,
+              118.671875
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              716.40625,
+              768.40625,
+              820.40625,
+              872.40625,
+              924.40625,
+              976.40625,
+              1028.40625,
+              1080.40625,
+              1132.40625,
+              1184.40625,
+              1236.40625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": false,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 74,
+            "clip": false,
+            "centers": [
+              117,
+              295,
+              473,
+              651
+            ],
+            "centerGaps": [
+              178,
+              178,
+              178
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": false,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 63.1875,
+            "clip": false,
+            "centers": [
+              63.59375,
+              134.78125,
+              205.984375,
+              277.1875,
+              348.390625,
+              419.59375,
+              490.78125,
+              561.984375,
+              633.1875,
+              704.390625
+            ],
+            "centerGaps": [
+              71.1875,
+              71.203125,
+              71.203125,
+              71.203125,
+              71.203125,
+              71.1875,
+              71.203125,
+              71.203125,
+              71.203125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1835.96875,
+              1887.96875,
+              1939.96875,
+              1991.96875,
+              2043.96875
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": false,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 96.28125,
+            "clip": false,
+            "centers": [
+              87.328125,
+              205.984375,
+              324.65625,
+              443.3125,
+              561.984375,
+              680.65625
+            ],
+            "centerGaps": [
+              118.65625,
+              118.671875,
+              118.65625,
+              118.671875,
+              118.671875
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "a",
+      "viewport": "phone",
+      "fixture": "normal",
+      "results": {
+        "width": 390,
+        "scrollWidth": 390,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 66.796875,
+            "clip": false,
+            "centers": [
+              53.390625,
+              124.1875,
+              194.984375,
+              265.78125,
+              336.59375
+            ],
+            "centerGaps": [
+              70.796875,
+              70.796875,
+              70.796875,
+              70.8125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              499.4375,
+              551.4375,
+              603.4375,
+              655.4375,
+              707.4375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              910.71875,
+              962.71875,
+              1014.71875,
+              1066.71875,
+              1118.71875,
+              1170.71875,
+              1222.71875
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "a",
+      "viewport": "phone",
+      "fixture": "stress",
+      "results": {
+        "width": 390,
+        "scrollWidth": 390,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 74,
+            "clip": false,
+            "centers": [
+              106.5,
+              283.5
+            ],
+            "centerGaps": [
+              177
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              533.15625,
+              585.15625,
+              637.15625,
+              689.15625,
+              741.15625,
+              793.15625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              975.4375,
+              1027.4375,
+              1079.4375,
+              1131.4375,
+              1183.4375,
+              1235.4375,
+              1287.4375,
+              1339.4375,
+              1391.4375,
+              1443.4375,
+              1495.4375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1653.078125,
+              1705.078125,
+              1757.078125,
+              1809.078125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1991.359375,
+              2043.359375,
+              2095.359375,
+              2147.359375,
+              2199.359375,
+              2251.359375,
+              2303.359375,
+              2355.359375,
+              2407.359375,
+              2459.359375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 51.8125,
+            "clip": false,
+            "centers": [
+              2618.90625,
+              2674.71875,
+              2730.53125,
+              2786.34375,
+              2842.15625
+            ],
+            "centerGaps": [
+              55.8125,
+              55.8125,
+              55.8125,
+              55.8125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              3026.34375,
+              3078.34375,
+              3130.34375,
+              3182.34375,
+              3234.34375,
+              3286.34375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "a",
+      "viewport": "small-phone",
+      "fixture": "normal",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              296.875,
+              348.875,
+              400.875,
+              452.875,
+              504.875
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              659.15625,
+              711.15625,
+              763.15625,
+              815.15625,
+              867.15625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1070.4375,
+              1122.4375,
+              1174.4375,
+              1226.4375,
+              1278.4375,
+              1330.4375,
+              1382.4375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "a",
+      "viewport": "small-phone",
+      "fixture": "stress",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 74,
+            "clip": false,
+            "centers": [
+              89,
+              231
+            ],
+            "centerGaps": [
+              142
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              533.15625,
+              585.15625,
+              637.15625,
+              689.15625,
+              741.15625,
+              793.15625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              975.4375,
+              1027.4375,
+              1079.4375,
+              1131.4375,
+              1183.4375,
+              1235.4375,
+              1287.4375,
+              1339.4375,
+              1391.4375,
+              1443.4375,
+              1495.4375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1677.71875,
+              1729.71875,
+              1781.71875,
+              1833.71875
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              2016,
+              2068,
+              2120,
+              2172,
+              2224,
+              2276,
+              2328,
+              2380,
+              2432,
+              2484
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 51.8125,
+            "clip": false,
+            "centers": [
+              2643.546875,
+              2699.359375,
+              2755.171875,
+              2810.984375,
+              2866.796875
+            ],
+            "centerGaps": [
+              55.8125,
+              55.8125,
+              55.8125,
+              55.8125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              3050.984375,
+              3102.984375,
+              3154.984375,
+              3206.984375,
+              3258.984375,
+              3310.984375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "desktop",
+      "fixture": "normal",
+      "results": {
+        "width": 1280,
+        "scrollWidth": 1280,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              213.84375,
+              265.84375,
+              317.84375,
+              369.84375,
+              421.84375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              510.84375,
+              562.84375,
+              614.84375,
+              666.84375,
+              718.84375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              807.84375,
+              859.84375,
+              911.84375,
+              963.84375,
+              1015.84375,
+              1067.84375,
+              1119.84375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "desktop",
+      "fixture": "stress",
+      "results": {
+        "width": 1280,
+        "scrollWidth": 1280,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              213.84375,
+              265.84375
+            ],
+            "centerGaps": [
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              355.03125,
+              407.03125,
+              459.03125,
+              511.03125,
+              563.03125,
+              615.03125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              704.03125,
+              756.03125,
+              808.03125,
+              860.03125,
+              912.03125,
+              964.03125,
+              1016.03125,
+              1068.03125,
+              1120.03125,
+              1172.03125,
+              1224.03125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1313.03125,
+              1365.03125,
+              1417.03125,
+              1469.03125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1558.03125,
+              1610.03125,
+              1662.03125,
+              1714.03125,
+              1766.03125,
+              1818.03125,
+              1870.03125,
+              1922.03125,
+              1974.03125,
+              2026.03125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 54.375,
+            "clip": false,
+            "centers": [
+              2118.21875,
+              2176.59375,
+              2234.96875,
+              2293.34375,
+              2351.71875
+            ],
+            "centerGaps": [
+              58.375,
+              58.375,
+              58.375,
+              58.375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              2443.90625,
+              2495.90625,
+              2547.90625,
+              2599.90625,
+              2651.90625,
+              2703.90625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "tablet",
+      "fixture": "normal",
+      "results": {
+        "width": 768,
+        "scrollWidth": 768,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              213.84375,
+              265.84375,
+              317.84375,
+              369.84375,
+              421.84375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              510.84375,
+              562.84375,
+              614.84375,
+              666.84375,
+              718.84375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              807.84375,
+              859.84375,
+              911.84375,
+              963.84375,
+              1015.84375,
+              1067.84375,
+              1119.84375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "tablet",
+      "fixture": "stress",
+      "results": {
+        "width": 768,
+        "scrollWidth": 768,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              213.84375,
+              265.84375
+            ],
+            "centerGaps": [
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              355.03125,
+              407.03125,
+              459.03125,
+              511.03125,
+              563.03125,
+              615.03125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              704.03125,
+              756.03125,
+              808.03125,
+              860.03125,
+              912.03125,
+              964.03125,
+              1016.03125,
+              1068.03125,
+              1120.03125,
+              1172.03125,
+              1224.03125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1313.03125,
+              1365.03125,
+              1417.03125,
+              1469.03125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1558.03125,
+              1610.03125,
+              1662.03125,
+              1714.03125,
+              1766.03125,
+              1818.03125,
+              1870.03125,
+              1922.03125,
+              1974.03125,
+              2026.03125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 54.375,
+            "clip": false,
+            "centers": [
+              2118.21875,
+              2176.59375,
+              2234.96875,
+              2293.34375,
+              2351.71875
+            ],
+            "centerGaps": [
+              58.375,
+              58.375,
+              58.375,
+              58.375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              2443.90625,
+              2495.90625,
+              2547.90625,
+              2599.90625,
+              2651.90625,
+              2703.90625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "phone",
+      "fixture": "normal",
+      "results": {
+        "width": 390,
+        "scrollWidth": 390,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              300.875,
+              352.875,
+              404.875,
+              456.875,
+              508.875
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              665.15625,
+              717.15625,
+              769.15625,
+              821.15625,
+              873.15625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1082.4375,
+              1134.4375,
+              1186.4375,
+              1238.4375,
+              1290.4375,
+              1342.4375,
+              1394.4375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "phone",
+      "fixture": "stress",
+      "results": {
+        "width": 390,
+        "scrollWidth": 390,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              332.875,
+              384.875
+            ],
+            "centerGaps": [
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              573.15625,
+              625.15625,
+              677.15625,
+              729.15625,
+              781.15625,
+              833.15625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1021.4375,
+              1073.4375,
+              1125.4375,
+              1177.4375,
+              1229.4375,
+              1281.4375,
+              1333.4375,
+              1385.4375,
+              1437.4375,
+              1489.4375,
+              1541.4375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1705.078125,
+              1757.078125,
+              1809.078125,
+              1861.078125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              2049.359375,
+              2101.359375,
+              2153.359375,
+              2205.359375,
+              2257.359375,
+              2309.359375,
+              2361.359375,
+              2413.359375,
+              2465.359375,
+              2517.359375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 54.375,
+            "clip": false,
+            "centers": [
+              2684.1875,
+              2742.5625,
+              2800.9375,
+              2859.3125,
+              2917.6875
+            ],
+            "centerGaps": [
+              58.375,
+              58.375,
+              58.375,
+              58.375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              3109.15625,
+              3161.15625,
+              3213.15625,
+              3265.15625,
+              3317.15625,
+              3369.15625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "small-phone",
+      "fixture": "normal",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              300.875,
+              352.875,
+              404.875,
+              456.875,
+              508.875
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 54.375,
+            "clip": false,
+            "centers": [
+              668.34375,
+              726.71875,
+              785.09375,
+              843.46875,
+              901.84375
+            ],
+            "centerGaps": [
+              58.375,
+              58.375,
+              58.375,
+              58.375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1114.3125,
+              1166.3125,
+              1218.3125,
+              1270.3125,
+              1322.3125,
+              1374.3125,
+              1426.3125
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "small-phone",
+      "fixture": "stress",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              332.875,
+              384.875
+            ],
+            "centerGaps": [
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              573.15625,
+              625.15625,
+              677.15625,
+              729.15625,
+              781.15625,
+              833.15625
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1021.4375,
+              1073.4375,
+              1125.4375,
+              1177.4375,
+              1229.4375,
+              1281.4375,
+              1333.4375,
+              1385.4375,
+              1437.4375,
+              1489.4375,
+              1541.4375
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1729.71875,
+              1781.71875,
+              1833.71875,
+              1885.71875
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              2074,
+              2126,
+              2178,
+              2230,
+              2282,
+              2334,
+              2386,
+              2438,
+              2490,
+              2542
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 54.375,
+            "clip": false,
+            "centers": [
+              2708.828125,
+              2767.203125,
+              2825.578125,
+              2883.953125,
+              2942.328125
+            ],
+            "centerGaps": [
+              58.375,
+              58.375,
+              58.375,
+              58.375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              3133.796875,
+              3185.796875,
+              3237.796875,
+              3289.796875,
+              3341.796875,
+              3393.796875
+            ],
+            "centerGaps": [
+              52,
+              52,
+              52,
+              52,
+              52
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "desktop",
+      "fixture": "normal",
+      "results": {
+        "width": 1280,
+        "scrollWidth": 1280,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 93.734375,
+            "clip": false,
+            "centers": [
+              341.09375,
+              490.28125,
+              639.484375,
+              788.6875,
+              937.890625
+            ],
+            "centerGaps": [
+              149.1875,
+              149.203125,
+              149.203125,
+              149.203125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 88.8125,
+            "clip": false,
+            "centers": [
+              341.09375,
+              490.28125,
+              639.484375,
+              788.6875,
+              937.890625
+            ],
+            "centerGaps": [
+              149.1875,
+              149.203125,
+              149.203125,
+              149.203125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": false,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 106.5625,
+            "clip": false,
+            "centers": [
+              319.78125,
+              426.34375,
+              532.921875,
+              639.484375,
+              746.0625,
+              852.625,
+              959.203125
+            ],
+            "centerGaps": [
+              106.5625,
+              106.578125,
+              106.5625,
+              106.578125,
+              106.5625,
+              106.578125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "desktop",
+      "fixture": "stress",
+      "results": {
+        "width": 1280,
+        "scrollWidth": 1280,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 70.90625,
+            "clip": false,
+            "centers": [
+              453,
+              826
+            ],
+            "centerGaps": [
+              373
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": false,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 111.28125,
+            "clip": false,
+            "centers": [
+              328.65625,
+              452.984375,
+              577.328125,
+              701.65625,
+              825.984375,
+              950.328125
+            ],
+            "centerGaps": [
+              124.328125,
+              124.34375,
+              124.328125,
+              124.328125,
+              124.34375
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              712.8125,
+              760.8125,
+              808.8125,
+              856.8125,
+              904.8125,
+              952.8125,
+              1000.8125,
+              1048.8125,
+              1096.8125,
+              1144.8125,
+              1192.8125
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": false,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 70.90625,
+            "clip": false,
+            "centers": [
+              359.75,
+              546.25,
+              732.75,
+              919.25
+            ],
+            "centerGaps": [
+              186.5,
+              186.5,
+              186.5
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": false,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 74.59375,
+            "clip": false,
+            "centers": [
+              303.796875,
+              378.390625,
+              452.984375,
+              527.59375,
+              602.1875,
+              676.78125,
+              751.390625,
+              825.984375,
+              900.59375,
+              975.1875
+            ],
+            "centerGaps": [
+              74.59375,
+              74.59375,
+              74.609375,
+              74.59375,
+              74.59375,
+              74.609375,
+              74.59375,
+              74.609375,
+              74.59375
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1810.28125,
+              1858.28125,
+              1906.28125,
+              1954.28125,
+              2002.28125
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": false,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 111.28125,
+            "clip": false,
+            "centers": [
+              328.65625,
+              452.984375,
+              577.328125,
+              701.65625,
+              825.984375,
+              950.328125
+            ],
+            "centerGaps": [
+              124.328125,
+              124.34375,
+              124.328125,
+              124.328125,
+              124.34375
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "tablet",
+      "fixture": "normal",
+      "results": {
+        "width": 768,
+        "scrollWidth": 768,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 93.734375,
+            "clip": false,
+            "centers": [
+              125.890625,
+              254.6875,
+              383.484375,
+              512.28125,
+              641.09375
+            ],
+            "centerGaps": [
+              128.796875,
+              128.796875,
+              128.796875,
+              128.8125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 88.8125,
+            "clip": false,
+            "centers": [
+              125.890625,
+              254.6875,
+              383.484375,
+              512.28125,
+              641.09375
+            ],
+            "centerGaps": [
+              128.796875,
+              128.796875,
+              128.796875,
+              128.8125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": false,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 92,
+            "clip": false,
+            "centers": [
+              107.5,
+              199.5,
+              291.5,
+              383.5,
+              475.5,
+              567.5,
+              659.5
+            ],
+            "centerGaps": [
+              92,
+              92,
+              92,
+              92,
+              92,
+              92
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "tablet",
+      "fixture": "stress",
+      "results": {
+        "width": 768,
+        "scrollWidth": 768,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 70.90625,
+            "clip": false,
+            "centers": [
+              222.5,
+              544.5
+            ],
+            "centerGaps": [
+              322
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": false,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 107.328125,
+            "clip": false,
+            "centers": [
+              115.15625,
+              222.484375,
+              329.828125,
+              437.15625,
+              544.484375,
+              651.828125
+            ],
+            "centerGaps": [
+              107.328125,
+              107.34375,
+              107.328125,
+              107.328125,
+              107.34375
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              712.8125,
+              760.8125,
+              808.8125,
+              856.8125,
+              904.8125,
+              952.8125,
+              1000.8125,
+              1048.8125,
+              1096.8125,
+              1144.8125,
+              1192.8125
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": false,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 70.90625,
+            "clip": false,
+            "centers": [
+              142,
+              303,
+              464,
+              625
+            ],
+            "centerGaps": [
+              161,
+              161,
+              161
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": false,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 64.390625,
+            "clip": false,
+            "centers": [
+              93.6875,
+              158.09375,
+              222.484375,
+              286.890625,
+              351.296875,
+              415.6875,
+              480.09375,
+              544.484375,
+              608.890625,
+              673.296875
+            ],
+            "centerGaps": [
+              64.40625,
+              64.390625,
+              64.40625,
+              64.40625,
+              64.390625,
+              64.40625,
+              64.390625,
+              64.40625,
+              64.40625
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1827.828125,
+              1875.828125,
+              1923.828125,
+              1971.828125,
+              2019.828125
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": false,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 107.328125,
+            "clip": false,
+            "centers": [
+              115.15625,
+              222.484375,
+              329.828125,
+              437.15625,
+              544.484375,
+              651.828125
+            ],
+            "centerGaps": [
+              107.328125,
+              107.34375,
+              107.328125,
+              107.328125,
+              107.34375
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "phone",
+      "fixture": "normal",
+      "results": {
+        "width": 390,
+        "scrollWidth": 390,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 66.796875,
+            "clip": false,
+            "centers": [
+              60.890625,
+              127.6875,
+              194.484375,
+              261.28125,
+              328.09375
+            ],
+            "centerGaps": [
+              66.796875,
+              66.796875,
+              66.796875,
+              66.8125
+            ],
+            "spacingDeviation": 0.015625,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              512.9375,
+              560.9375,
+              608.9375,
+              656.9375,
+              704.9375
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              910.21875,
+              958.21875,
+              1006.21875,
+              1054.21875,
+              1102.21875,
+              1150.21875,
+              1198.21875
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "phone",
+      "fixture": "stress",
+      "results": {
+        "width": 390,
+        "scrollWidth": 390,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 66.90625,
+            "clip": false,
+            "centers": [
+              111,
+              278
+            ],
+            "centerGaps": [
+              167
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              528.5625,
+              576.5625,
+              624.5625,
+              672.5625,
+              720.5625,
+              768.5625
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              952.84375,
+              1000.84375,
+              1048.84375,
+              1096.84375,
+              1144.84375,
+              1192.84375,
+              1240.84375,
+              1288.84375,
+              1336.84375,
+              1384.84375,
+              1432.84375
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1617.125,
+              1665.125,
+              1713.125,
+              1761.125
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1945.40625,
+              1993.40625,
+              2041.40625,
+              2089.40625,
+              2137.40625,
+              2185.40625,
+              2233.40625,
+              2281.40625,
+              2329.40625,
+              2377.40625
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 52.8125,
+            "clip": false,
+            "centers": [
+              2539.453125,
+              2592.265625,
+              2645.078125,
+              2697.890625,
+              2750.703125
+            ],
+            "centerGaps": [
+              52.8125,
+              52.8125,
+              52.8125,
+              52.8125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              2937.390625,
+              2985.390625,
+              3033.390625,
+              3081.390625,
+              3129.390625,
+              3177.390625
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "small-phone",
+      "fixture": "normal",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              297.375,
+              345.375,
+              393.375,
+              441.375,
+              489.375
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 52.8125,
+            "clip": false,
+            "centers": [
+              648.0625,
+              700.875,
+              753.6875,
+              806.5,
+              859.3125
+            ],
+            "centerGaps": [
+              52.8125,
+              52.8125,
+              52.8125,
+              52.8125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1091.640625,
+              1139.640625,
+              1187.640625,
+              1235.640625,
+              1283.640625,
+              1331.640625,
+              1379.640625
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "small-phone",
+      "fixture": "stress",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 66.90625,
+            "clip": false,
+            "centers": [
+              93.5,
+              225.5
+            ],
+            "centerGaps": [
+              132
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              528.5625,
+              576.5625,
+              624.5625,
+              672.5625,
+              720.5625,
+              768.5625
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              952.84375,
+              1000.84375,
+              1048.84375,
+              1096.84375,
+              1144.84375,
+              1192.84375,
+              1240.84375,
+              1288.84375,
+              1336.84375,
+              1384.84375,
+              1432.84375
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1617.125,
+              1665.125,
+              1713.125,
+              1761.125
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              1945.40625,
+              1993.40625,
+              2041.40625,
+              2089.40625,
+              2137.40625,
+              2185.40625,
+              2233.40625,
+              2281.40625,
+              2329.40625,
+              2377.40625
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 52.8125,
+            "clip": false,
+            "centers": [
+              2539.453125,
+              2592.265625,
+              2645.078125,
+              2697.890625,
+              2750.703125
+            ],
+            "centerGaps": [
+              52.8125,
+              52.8125,
+              52.8125,
+              52.8125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 48,
+            "clip": false,
+            "centers": [
+              2937.390625,
+              2985.390625,
+              3033.390625,
+              3081.390625,
+              3129.390625,
+              3177.390625
+            ],
+            "centerGaps": [
+              48,
+              48,
+              48,
+              48,
+              48
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    }
+  ],
+  "text_resize": [
+    {
+      "variant": "a",
+      "viewport": "320px",
+      "textScale": 2,
+      "fixture": "normal",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 99.484375,
+            "clip": false,
+            "centers": [
+              1339.15625,
+              1442.640625,
+              1546.125,
+              1649.609375,
+              1753.09375
+            ],
+            "centerGaps": [
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 87.65625,
+            "clip": false,
+            "centers": [
+              2100.859375,
+              2192.515625,
+              2284.171875,
+              2375.828125,
+              2467.484375
+            ],
+            "centerGaps": [
+              91.65625,
+              91.65625,
+              91.65625,
+              91.65625
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 134.578125,
+            "clip": false,
+            "centers": [
+              3057.078125,
+              3195.65625,
+              3334.234375,
+              3472.8125,
+              3611.390625,
+              3749.96875,
+              3888.546875
+            ],
+            "centerGaps": [
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "a",
+      "viewport": "320px",
+      "textScale": 2,
+      "fixture": "stress",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 74,
+            "clip": false,
+            "centers": [
+              89,
+              231
+            ],
+            "centerGaps": [
+              142
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 134.578125,
+            "clip": false,
+            "centers": [
+              1684.59375,
+              1823.171875,
+              1961.75,
+              2100.328125,
+              2238.90625,
+              2377.484375
+            ],
+            "centerGaps": [
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 54.390625,
+            "clip": false,
+            "centers": [
+              2775.15625,
+              2833.546875,
+              2891.9375,
+              2950.328125,
+              3008.71875,
+              3067.109375,
+              3125.5,
+              3183.890625,
+              3242.28125,
+              3300.671875,
+              3359.0625
+            ],
+            "centerGaps": [
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 87.65625,
+            "clip": false,
+            "centers": [
+              3683.984375,
+              3775.640625,
+              3867.296875,
+              3958.953125
+            ],
+            "centerGaps": [
+              91.65625,
+              91.65625,
+              91.65625
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 99.484375,
+            "clip": false,
+            "centers": [
+              4405,
+              4508.484375,
+              4611.96875,
+              4715.453125,
+              4818.9375,
+              4922.421875,
+              5025.90625,
+              5129.390625,
+              5232.875,
+              5336.359375
+            ],
+            "centerGaps": [
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 159.3125,
+            "clip": false,
+            "centers": [
+              5719.65625,
+              5882.96875,
+              6046.28125,
+              6209.59375,
+              6372.90625
+            ],
+            "centerGaps": [
+              163.3125,
+              163.3125,
+              163.3125,
+              163.3125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 134.578125,
+            "clip": false,
+            "centers": [
+              6823.03125,
+              6961.609375,
+              7100.1875,
+              7238.765625,
+              7377.34375,
+              7515.921875
+            ],
+            "centerGaps": [
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "320px",
+      "textScale": 2,
+      "fixture": "normal",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 99.484375,
+            "clip": false,
+            "centers": [
+              1347.15625,
+              1450.640625,
+              1554.125,
+              1657.609375,
+              1761.09375
+            ],
+            "centerGaps": [
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 131.171875,
+            "clip": false,
+            "centers": [
+              2132.609375,
+              2267.78125,
+              2402.953125,
+              2538.125,
+              2673.296875
+            ],
+            "centerGaps": [
+              135.171875,
+              135.171875,
+              135.171875,
+              135.171875
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 134.578125,
+            "clip": false,
+            "centers": [
+              3290.65625,
+              3429.234375,
+              3567.8125,
+              3706.390625,
+              3844.96875,
+              3983.546875,
+              4122.125
+            ],
+            "centerGaps": [
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "b",
+      "viewport": "320px",
+      "textScale": 2,
+      "fixture": "stress",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 54.390625,
+            "clip": false,
+            "centers": [
+              1324.609375,
+              1383
+            ],
+            "centerGaps": [
+              58.390625
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 134.578125,
+            "clip": false,
+            "centers": [
+              1737.375,
+              1875.953125,
+              2014.53125,
+              2153.109375,
+              2291.6875,
+              2430.265625
+            ],
+            "centerGaps": [
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 54.390625,
+            "clip": false,
+            "centers": [
+              2833.9375,
+              2892.328125,
+              2950.71875,
+              3009.109375,
+              3067.5,
+              3125.890625,
+              3184.28125,
+              3242.671875,
+              3301.0625,
+              3359.453125,
+              3417.84375
+            ],
+            "centerGaps": [
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625,
+              58.390625
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 92.78125,
+            "clip": false,
+            "centers": [
+              3751.328125,
+              3848.109375,
+              3944.890625,
+              4041.671875
+            ],
+            "centerGaps": [
+              96.78125,
+              96.78125,
+              96.78125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 99.484375,
+            "clip": false,
+            "centers": [
+              4496.28125,
+              4599.765625,
+              4703.25,
+              4806.734375,
+              4910.21875,
+              5013.703125,
+              5117.1875,
+              5220.671875,
+              5324.15625,
+              5427.640625
+            ],
+            "centerGaps": [
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375,
+              103.484375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 169.5625,
+            "clip": false,
+            "centers": [
+              5822.0625,
+              5995.625,
+              6169.1875,
+              6342.75,
+              6516.3125
+            ],
+            "centerGaps": [
+              173.5625,
+              173.5625,
+              173.5625,
+              173.5625
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 134.578125,
+            "clip": false,
+            "centers": [
+              6977.5625,
+              7116.140625,
+              7254.71875,
+              7393.296875,
+              7531.875,
+              7670.453125
+            ],
+            "centerGaps": [
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125,
+              138.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "320px",
+      "textScale": 2,
+      "fixture": "normal",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "minTarget": 135.578125,
+            "clip": false,
+            "centers": [
+              1399.703125,
+              1535.28125,
+              1670.859375,
+              1806.4375,
+              1942.015625
+            ],
+            "centerGaps": [
+              135.578125,
+              135.578125,
+              135.578125,
+              135.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "Very dissatisfied",
+              "Somewhat dissatisfied",
+              "Neither satisfied nor dissatisfied",
+              "Somewhat satisfied",
+              "Very satisfied"
+            ],
+            "minTarget": 124.484375,
+            "clip": false,
+            "centers": [
+              2328.234375,
+              2452.71875,
+              2577.203125,
+              2701.6875,
+              2826.171875
+            ],
+            "centerGaps": [
+              124.484375,
+              124.484375,
+              124.484375,
+              124.484375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": null
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 7,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "minTarget": 135.578125,
+            "clip": false,
+            "centers": [
+              3478.6875,
+              3614.265625,
+              3749.84375,
+              3885.421875,
+              4021,
+              4156.578125,
+              4292.15625
+            ],
+            "centerGaps": [
+              135.578125,
+              135.578125,
+              135.578125,
+              135.578125,
+              135.578125,
+              135.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          }
+        ]
+      }
+    },
+    {
+      "variant": "c",
+      "viewport": "320px",
+      "textScale": 2,
+      "fixture": "stress",
+      "results": {
+        "width": 320,
+        "scrollWidth": 320,
+        "headingClip": false,
+        "layout": [
+          {
+            "questionId": "q1",
+            "vertical": false,
+            "count": 2,
+            "values": [
+              "Never",
+              "Always"
+            ],
+            "minTarget": 84.828125,
+            "clip": false,
+            "centers": [
+              93.5,
+              225.5
+            ],
+            "centerGaps": [
+              132
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q1-title",
+            "descriptionIds": "q1-desc"
+          },
+          {
+            "questionId": "q2",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 135.578125,
+            "clip": false,
+            "centers": [
+              1789.71875,
+              1925.296875,
+              2060.875,
+              2196.453125,
+              2332.03125,
+              2467.609375
+            ],
+            "centerGaps": [
+              135.578125,
+              135.578125,
+              135.578125,
+              135.578125,
+              135.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q2-title",
+            "descriptionIds": "q2-desc"
+          },
+          {
+            "questionId": "q3",
+            "vertical": true,
+            "count": 11,
+            "values": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 55.390625,
+            "clip": false,
+            "centers": [
+              2868.28125,
+              2923.671875,
+              2979.0625,
+              3034.453125,
+              3089.84375,
+              3145.234375,
+              3200.625,
+              3256.015625,
+              3311.40625,
+              3366.796875,
+              3422.1875
+            ],
+            "centerGaps": [
+              55.390625,
+              55.390625,
+              55.390625,
+              55.390625,
+              55.390625,
+              55.390625,
+              55.390625,
+              55.390625,
+              55.390625,
+              55.390625
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q3-title",
+            "descriptionIds": "q3-desc"
+          },
+          {
+            "questionId": "q5",
+            "vertical": true,
+            "count": 4,
+            "values": [
+              "Very likely",
+              "Somewhat likely",
+              "Somewhat unlikely",
+              "Very unlikely"
+            ],
+            "minTarget": 88.65625,
+            "clip": false,
+            "centers": [
+              3799.40625,
+              3888.0625,
+              3976.71875,
+              4065.375
+            ],
+            "centerGaps": [
+              88.65625,
+              88.65625,
+              88.65625
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q5-title",
+            "descriptionIds": "q5-desc"
+          },
+          {
+            "questionId": "q6",
+            "vertical": true,
+            "count": 10,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "minTarget": 100.484375,
+            "clip": false,
+            "centers": [
+              4514.421875,
+              4614.90625,
+              4715.390625,
+              4815.875,
+              4916.359375,
+              5016.84375,
+              5117.328125,
+              5217.8125,
+              5318.296875,
+              5418.78125
+            ],
+            "centerGaps": [
+              100.484375,
+              100.484375,
+              100.484375,
+              100.484375,
+              100.484375,
+              100.484375,
+              100.484375,
+              100.484375,
+              100.484375
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q6-title",
+            "descriptionIds": "q6-desc"
+          },
+          {
+            "questionId": "q4",
+            "vertical": true,
+            "count": 5,
+            "values": [
+              "非常不同意",
+              "不同意",
+              "對目前這個問卷沒有特別同意或不同意的整體看法，仍在考慮中",
+              "同意",
+              "非常同意"
+            ],
+            "minTarget": 160.3125,
+            "clip": false,
+            "centers": [
+              5805.078125,
+              5965.390625,
+              6125.703125,
+              6286.015625,
+              6446.328125
+            ],
+            "centerGaps": [
+              160.3125,
+              160.3125,
+              160.3125,
+              160.3125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q4-title",
+            "descriptionIds": "q4-desc"
+          },
+          {
+            "questionId": "q7",
+            "vertical": true,
+            "count": 6,
+            "values": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "minTarget": 135.578125,
+            "clip": false,
+            "centers": [
+              6948.75,
+              7084.328125,
+              7219.90625,
+              7355.484375,
+              7491.0625,
+              7626.640625
+            ],
+            "centerGaps": [
+              135.578125,
+              135.578125,
+              135.578125,
+              135.578125,
+              135.578125
+            ],
+            "spacingDeviation": 0,
+            "required": "true",
+            "labelId": "q7-title",
+            "descriptionIds": "q7-desc"
+          }
+        ]
+      }
+    }
+  ],
+  "validation": [
+    {
+      "variant": "a",
+      "case": "empty",
+      "authoredValues": [
+        "",
+        "0",
+        "1"
+      ],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "a",
+      "case": "whitespace",
+      "authoredValues": [
+        " ",
+        "0",
+        "1"
+      ],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "a",
+      "case": "duplicate",
+      "authoredValues": [
+        "0",
+        "1",
+        "1"
+      ],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "a",
+      "case": "emptyScale",
+      "authoredValues": [],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "a",
+      "case": "stale",
+      "authoredValues": [
+        "0",
+        "1",
+        "2"
+      ],
+      "outcome": "stale-cleared-zero-selected"
+    },
+    {
+      "variant": "a",
+      "case": "zero",
+      "authoredValues": [
+        "0",
+        "1",
+        "2"
+      ],
+      "outcome": "zero-restored-and-counted"
+    },
+    {
+      "variant": "b",
+      "case": "empty",
+      "authoredValues": [
+        "",
+        "0",
+        "1"
+      ],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "b",
+      "case": "whitespace",
+      "authoredValues": [
+        " ",
+        "0",
+        "1"
+      ],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "b",
+      "case": "duplicate",
+      "authoredValues": [
+        "0",
+        "1",
+        "1"
+      ],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "b",
+      "case": "emptyScale",
+      "authoredValues": [],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "b",
+      "case": "stale",
+      "authoredValues": [
+        "0",
+        "1",
+        "2"
+      ],
+      "outcome": "stale-cleared-zero-selected"
+    },
+    {
+      "variant": "b",
+      "case": "zero",
+      "authoredValues": [
+        "0",
+        "1",
+        "2"
+      ],
+      "outcome": "zero-restored-and-counted"
+    },
+    {
+      "variant": "c",
+      "case": "empty",
+      "authoredValues": [
+        "",
+        "0",
+        "1"
+      ],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "c",
+      "case": "whitespace",
+      "authoredValues": [
+        " ",
+        "0",
+        "1"
+      ],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "c",
+      "case": "duplicate",
+      "authoredValues": [
+        "0",
+        "1",
+        "1"
+      ],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "c",
+      "case": "emptyScale",
+      "authoredValues": [],
+      "outcome": "blocked-and-reported"
+    },
+    {
+      "variant": "c",
+      "case": "stale",
+      "authoredValues": [
+        "0",
+        "1",
+        "2"
+      ],
+      "outcome": "stale-cleared-zero-selected"
+    },
+    {
+      "variant": "c",
+      "case": "zero",
+      "authoredValues": [
+        "0",
+        "1",
+        "2"
+      ],
+      "outcome": "zero-restored-and-counted"
+    }
+  ],
+  "restored": [
+    {
+      "variant": "a",
+      "viewport": "desktop",
+      "restored": 2,
+      "unanswered": 1,
+      "nextEnabled": false
+    },
+    {
+      "variant": "a",
+      "viewport": "phone",
+      "restored": 2,
+      "unanswered": 1,
+      "nextEnabled": false
+    },
+    {
+      "variant": "b",
+      "viewport": "desktop",
+      "restored": 2,
+      "unanswered": 1,
+      "nextEnabled": false
+    },
+    {
+      "variant": "b",
+      "viewport": "phone",
+      "restored": 2,
+      "unanswered": 1,
+      "nextEnabled": false
+    },
+    {
+      "variant": "c",
+      "viewport": "desktop",
+      "restored": 2,
+      "unanswered": 1,
+      "nextEnabled": false
+    },
+    {
+      "variant": "c",
+      "viewport": "phone",
+      "restored": 2,
+      "unanswered": 1,
+      "nextEnabled": false
+    }
+  ],
+  "baseline": [
+    {
+      "viewport": "desktop",
+      "states": "unanswered then restored",
+      "results": {
+        "width": 1280,
+        "scrollWidth": 1280,
+        "radioHidden": false,
+        "dropdownHidden": true,
+        "clippedLabels": [],
+        "groupRight": 1120,
+        "itemRight": 1158
+      }
+    },
+    {
+      "viewport": "narrow-desktop",
+      "states": "unanswered then restored",
+      "results": {
+        "width": 900,
+        "scrollWidth": 900,
+        "radioHidden": false,
+        "dropdownHidden": true,
+        "clippedLabels": [
+          {
+            "label": "Neither satisfied nor dissatisfied",
+            "available": 100,
+            "full": 124
+          }
+        ],
+        "groupRight": 778,
+        "itemRight": 816
+      }
+    },
+    {
+      "viewport": "phone",
+      "states": "unanswered then restored",
+      "results": {
+        "width": 390,
+        "scrollWidth": 390,
+        "radioHidden": true,
+        "dropdownHidden": false,
+        "clippedLabels": [],
+        "groupRight": 354.5,
+        "itemRight": 377.5
+      }
+    }
+  ],
+  "checks": {
+    "pageErrors": 0,
+    "httpRequests": 0,
+    "prototypeCases": 24,
+    "textResizeCases": 6,
+    "validationCases": 18,
+    "restoredCases": 6,
+    "baselineCases": 3
+  }
+}

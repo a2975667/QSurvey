@@ -1,0 +1,9 @@
+{
+  "title": "Experience with the questionnaire",
+  "description": "Please answer the following questions about the survey you just completed.",
+  "questions": [
+    {"id":"q1","question":"The questionnaire was easy to understand.","description":"","scale":["1","2","3","4","5"],"minLabel":"Strongly disagree","maxLabel":"Strongly agree","selection":"4"},
+    {"id":"q2","question":"How satisfied are you with the survey experience?","description":"","scale":["Very dissatisfied","Somewhat dissatisfied","Neither satisfied nor dissatisfied","Somewhat satisfied","Very satisfied"],"minLabel":"Very dissatisfied","maxLabel":"Very satisfied","selection":"Somewhat satisfied"},
+    {"id":"q3","question":"How confident are you that your answers reflect your views?","description":"Think about the answers you provided throughout this survey.","scale":["1","2","3","4","5","6","7"],"minLabel":"Not at all confident","maxLabel":"Completely confident","selection":""}
+  ]
+}
