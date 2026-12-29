@@ -1,4 +1,4 @@
-59a00bd52d316db3c1c2ff96010af729159b71d0707942b348a97470abf4b88a  ./README.md
+054acd67166da55db377932ecfd21048a6b49933f7ac2a9d024e655a47ddae9e  ./README.md
 d9f6e9c544f6e91886a334c121665445c1d29a05217cc0670ca30d3ef83da0a3  ./baseline.tsx
 a4607800597949d46b013663fe77fa679bd1dacb769650da2344b6554ca96ce2  ./fixture.json
 292249617aee4e42d6d7fb7d6222518083fff5b1f5267126cf6292eb5aba4398  ./images/a-desktop.png
@@ -18,6 +18,7 @@ a8e82162db66a374851741c717924195c6b878d2cb16d2d2ba7d26bb6c79a940  ./images/c-pho
 2132dc0e25fda9e2fecb4a5fde84a7ba3cf965d98731ecb047c435c3bf2acf0c  ./images/comparison-desktop.png
 a9e3108aa4691dc25db4c45131e160794706e56639e59e6fefb8bd1940bff2c1  ./images/comparison-phone-viewport.png
 d902fad389a4f498fd2cb6c7d3c426f25a64787ddb7f0d044255635d7c53b142  ./images/comparison-phone.png
+6b0ca765faeeb0cf6da5e2704971093bc5a375e06946f98fa27fe2a0b87c5f04  ./orientation-spec.md
 e24bd7aab1d582d91ca213c6b0cd83346fe39a0def193add7c1afab2182c7087  ./prototype.html
 648f9faa2b4b78e1e352dcd21ede9d126baace251bec0627c0b74ba802e82728  ./render-verification.json
 ce66b0fbd3df4ccbcfc2942f188088eb192a5273f8b751b2bce58dbf26ac7ddd  ./render.py
