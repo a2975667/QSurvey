@@ -59,3 +59,16 @@ jobs:
       - name: Audit server production dependencies
         run: npm audit --omit=dev
         working-directory: server
+
+  database-compat:
+    # The deploy workflow calls the same tests for deploy-marked main pushes.
+    # Avoid paying for the same compatibility tests twice for the same event.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' &&
+       !(contains(github.event.head_commit.message, 'deploy') ||
+         contains(github.event.head_commit.message, 'Deploy') ||
+         contains(github.event.head_commit.message, 'DEPLOY')))
+    permissions:
+      contents: read
+    uses: ./.github/workflows/database-compatibility.yml
