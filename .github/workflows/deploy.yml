@@ -6,7 +6,7 @@ on:
     branches: [ main ]
 
 jobs:
-  deploy:
+  database-compat:
     # Run if:
     # - Manually triggered (workflow_dispatch), OR
     # - Push to main where the commit message contains "deploy" in any casing.
@@ -16,6 +16,14 @@ jobs:
        (contains(github.event.head_commit.message, 'deploy') ||
         contains(github.event.head_commit.message, 'Deploy') ||
         contains(github.event.head_commit.message, 'DEPLOY')))
+    permissions:
+      contents: read
+    uses: ./.github/workflows/database-compatibility.yml
+
+  deploy:
+    needs: database-compat
+    # Both providers must pass for the exact revision before production deploy.
+    if: needs.database-compat.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -24,6 +32,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify candidate revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2

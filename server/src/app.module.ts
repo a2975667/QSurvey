@@ -12,6 +12,7 @@ import { CoreModule } from './core/core.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { FrontendController } from './frontend.controller';
+import { resolveDatabaseConfig } from './config/database-config';
 
 @Module({
   imports: [
@@ -41,7 +42,10 @@ import { FrontendController } from './frontend.controller';
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
-        uri: configService.get<string>('MONGO_URI'),
+        uri: resolveDatabaseConfig(
+          configService.get<string>('DB_PROVIDER'),
+          configService.get<string>('MONGO_URI'),
+        ).uri,
       }),
       inject: [ConfigService],
     }),

@@ -1,0 +1,167 @@
+name: Database Compatibility
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  mongodb:
+    name: MongoDB Compatibility (disposable)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      MONGODB_IMAGE: mongo:7.0.26@sha256:8c3ce64d1a433bf57ea79035b48a38ea3e532997a1328fe3266e2e2e8bfb41b6
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify candidate revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Use Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install server dependencies
+        run: npm ci
+        working-directory: server
+      - name: Build server
+        run: npm run build
+        working-directory: server
+      - name: Exercise actual MongoDB operations
+        env:
+          QSURVEY_COMPAT_PROVIDER: mongodb
+          QSURVEY_COMPAT_MONGO_URI: mongodb://127.0.0.1:27017/qsurvey_compat_ci?replicaSet=rs0&directConnection=true
+        run: |
+          set -euo pipefail
+          docker run --detach --name qsurvey-mongodb \
+            --publish 127.0.0.1:27017:27017 \
+            "$MONGODB_IMAGE" --replSet rs0 --bind_ip_all
+          # A standalone mongod cannot exercise Mongoose's normal retryable
+          # writes or transaction path. Initialize an isolated one-node replica set.
+          for attempt in {1..60}; do
+            if docker exec qsurvey-mongodb mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -qx 1; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              echo "::error::MongoDB did not respond to a ping within 120 seconds."
+              exit 1
+            fi
+            sleep 2
+          done
+          docker exec qsurvey-mongodb mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          for attempt in {1..60}; do
+            if docker exec qsurvey-mongodb mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -qx true; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              echo "::error::MongoDB replica set did not elect a primary within 120 seconds."
+              exit 1
+            fi
+            sleep 2
+          done
+          node --test test/db-compat.integration.cjs
+        working-directory: server
+      - name: Remove disposable MongoDB
+        if: always()
+        run: |
+          if docker container inspect qsurvey-mongodb >/dev/null 2>&1; then
+            docker rm --force --volumes qsurvey-mongodb
+          fi
+
+  documentdb-local:
+    name: DocumentDB Local Compatibility (disposable)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    env:
+      DOCUMENTDB_LOCAL_IMAGE: ghcr.io/documentdb/documentdb/documentdb-local:pg17-1.0.1@sha256:5c3df9c6aeb50b649fe7b296e83f59751131e4283f2e655980064d2ac7ebfdac
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify candidate revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Use Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install server dependencies
+        run: npm ci
+        working-directory: server
+      - name: Build server
+        run: npm run build
+        working-directory: server
+      - name: Exercise actual DocumentDB Local operations
+        env:
+          QSURVEY_COMPAT_PROVIDER: azure-documentdb
+        run: |
+          set -euo pipefail
+          # Generate both credentials for this one throwaway container. They
+          # are never checked into Git or reused for a real database.
+          export USERNAME="$(openssl rand -hex 12)"
+          export PASSWORD="$(openssl rand -base64 36)"
+          echo "::add-mask::$USERNAME"
+          echo "::add-mask::$PASSWORD"
+          docker run --detach --name qsurvey-documentdb \
+            --publish 127.0.0.1:10260:10260 \
+            --env USERNAME --env PASSWORD \
+            --env DOCUMENTDB_USAGE_TELEMETRY=false --env ENABLE_TELEMETRY=false --env CI=true \
+            "$DOCUMENTDB_LOCAL_IMAGE"
+          # Only this disposable, loopback-bound fixture uses a self-signed TLS
+          # certificate. Never set a process-wide TLS override or alter app TLS.
+          QSURVEY_COMPAT_MONGO_URI="$(node <<'NODE'
+          const uri = new URL('mongodb://127.0.0.1:10260/qsurvey_compat_ci?authSource=admin&authMechanism=SCRAM-SHA-256&tls=true&tlsAllowInvalidCertificates=true&directConnection=true&retryWrites=false');
+          uri.username = process.env.USERNAME;
+          uri.password = process.env.PASSWORD;
+          process.stdout.write(uri.toString());
+          NODE
+          )"
+          export QSURVEY_COMPAT_MONGO_URI
+          echo "::add-mask::$QSURVEY_COMPAT_MONGO_URI"
+          # A protocol-level authenticated ping proves readiness independent of
+          # changes to the image's startup log format.
+          node <<'NODE'
+          const { MongoClient } = require('mongodb');
+          const { setTimeout } = require('node:timers/promises');
+          (async () => {
+            const deadline = Date.now() + 120000;
+            while (Date.now() < deadline) {
+              const client = new MongoClient(process.env.QSURVEY_COMPAT_MONGO_URI, {
+                serverSelectionTimeoutMS: 2000,
+                connectTimeoutMS: 2000,
+              });
+              try {
+                await client.connect();
+                await client.db('admin').command({ ping: 1 });
+                console.log('DocumentDB Local authenticated ping succeeded.');
+                return;
+              } catch {
+                await setTimeout(2000);
+              } finally {
+                await client.close();
+              }
+            }
+            throw new Error('DocumentDB Local authenticated ping did not succeed within 120 seconds.');
+          })().catch(error => { console.error(error.message); process.exitCode = 1; });
+          NODE
+          node --test test/db-compat.integration.cjs
+        working-directory: server
+      - name: Remove disposable DocumentDB
+        if: always()
+        run: |
+          if docker container inspect qsurvey-documentdb >/dev/null 2>&1; then
+            docker rm --force --volumes qsurvey-documentdb
+          fi

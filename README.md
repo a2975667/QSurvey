@@ -14,7 +14,7 @@ Quadratic Survey system.
 
 - Node.js 24.22.2 LTS (recommend using nvm)
 - npm v8+
-- MongoDB instance (connection string via `MONGO_URI`)
+- MongoDB instance, or an Azure DocumentDB instance whose compatibility has been verified (connection string via `MONGO_URI`)
 - Google OAuth credentials for login (client ID/secret, redirect URLs)
 
 ## Quick Start (Local Development)
@@ -28,8 +28,9 @@ Note: There is no root-level install step. Dependencies live in `client/` and `s
 
 2) Configure environment
 
-- Server (NestJS): create `server/.env.development` for local dev and `server/.env.production` for prod values. Example for development:
+- Server (NestJS): create `server/.env.development` for local development. Production ignores env files and uses runtime variables supplied by the deployment. Example for development:
 
+  - `DB_PROVIDER=mongodb` (optional, the default)
   - `MONGO_URI=mongodb://localhost:27017/db` (or your Atlas URI)
   - `GOOGLE_CLIENTID=<your-google-client-id>`
   - `GOOGLE_SECRET=<your-google-secret>`
@@ -93,7 +94,8 @@ Recommendation: do not commit `server/build` artifacts. Build them in CI or as p
 
 Server (read at runtime):
 
-- `MONGO_URI`: MongoDB connection string
+- `DB_PROVIDER`: `mongodb` (default when omitted) or `azure-documentdb`.
+- `MONGO_URI`: required full MongoDB protocol connection string for either provider. Supply it via a runtime secret reference in production. For Azure DocumentDB, use the provider-issued URI unchanged, including TLS and all documented options. Do not commit it to the repository. See [database compatibility verification](docs/developer/setup/database-compatibility.md) for the integration test and evidence requirements.
 - `GOOGLE_CLIENTID`, `GOOGLE_SECRET`: Google OAuth credentials
 - `JWT_SECRET`: JWT/signing secret
 - `SECRET`: deprecated transitional fallback for JWT signing only
@@ -118,7 +120,7 @@ Server (NestJS):
 - `npm run start:dev`: run backend with HMR (webpack)
 - `npm run build`: compile TypeScript to `dist`
 - `npm run start:prod`: run compiled server (`node dist/main`)
-- `npm run seed:examples`: add any missing homepage example surveys (run `npm run build` first)
+- `npm run seed:examples`: add any missing homepage example surveys (run `npm run build` first). Uses the same provider and URI validation as the server; loads `.env.development` only outside production.
 - `npm run test`, `npm run test:e2e`, `npm run test:cov`, `npm run lint`, `npm run format`
 
 ## Notes
