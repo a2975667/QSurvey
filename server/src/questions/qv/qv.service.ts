@@ -124,10 +124,12 @@ export class QvService {
     debugLog('[DEBUG] Number of questions to update:', updatedQuestions.length);
     
     // Update the survey with the new questions array, passing the question IDs directly
-    const updatedSurvey = await this.surveysService.updateSurveyQuestionsById(
+    const updatedSurvey = await this.surveysService.attachCreatedQuestionToSurvey(
       userId,
       surveyId,
       { questions: updatedQuestions },
+      survey.questions ?? [],
+      questionIdToAdd,
     );
     debugLogLazy(() => [
       '[DEBUG] Survey updated. Updated questions array:',

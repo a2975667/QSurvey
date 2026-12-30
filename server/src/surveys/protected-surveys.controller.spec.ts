@@ -11,7 +11,7 @@ describe('ProtectedSurveysController', () => {
   let controller: ProtectedSurveysController;
   let templateController: ProtectedSurveyTemplatesController;
   let surveysService: {
-    updateSurveyQuestionsById: jest.Mock;
+    reorderSurveyQuestionsById: jest.Mock;
     cloneSurvey: jest.Mock;
     cloneSurveyTemplate: jest.Mock;
   };
@@ -34,7 +34,7 @@ describe('ProtectedSurveysController', () => {
             cloneSurvey: jest.fn(),
             cloneSurveyTemplate: jest.fn(),
             updateSurveyById: jest.fn(),
-            updateSurveyQuestionsById: jest.fn(),
+            reorderSurveyQuestionsById: jest.fn(),
             removeSurveyById: jest.fn(),
           },
         },
@@ -66,7 +66,7 @@ describe('ProtectedSurveysController', () => {
 
     await controller.updateSurveyQuestionOrder(req, surveyId, dto);
 
-    expect(surveysService.updateSurveyQuestionsById).toHaveBeenCalledWith(
+    expect(surveysService.reorderSurveyQuestionsById).toHaveBeenCalledWith(
       'user-1',
       surveyId,
       dto,

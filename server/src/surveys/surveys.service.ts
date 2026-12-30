@@ -63,6 +63,13 @@ import {
 
 const MAX_SURVEYS_PER_ACCOUNT = 50;
 
+// Only thrown when a membership write is known not to have occurred.
+class SurveyQuestionMembershipConflict extends ConflictException {
+  constructor() {
+    super('Survey questions changed; reload and retry');
+  }
+}
+
 type DecodedCursor = {
   date: Date;
   questionResponseId: Types.ObjectId;
@@ -1423,7 +1430,18 @@ export class SurveysService {
     await this.assertSurveyCreationAllowed(userId);
     debugLog('[SurveysService] createNewSurvey called', { userId: userId?.toString(), title: createSurveyDto?.title });
     const createdSurvey = new this.surveyModel({
-      ...createSurveyDto,
+      title: createSurveyDto.title,
+      description: createSurveyDto.description,
+      tags: createSurveyDto.tags,
+      settings: createSurveyDto.settings && {
+        hasSKey: createSurveyDto.settings.hasSKey,
+        sKeyValue: createSurveyDto.settings.sKeyValue,
+        hasUKey: createSurveyDto.settings.hasUKey,
+        isAvailable: createSurveyDto.settings.isAvailable,
+        respondentsCanViewResults: createSurveyDto.settings.respondentsCanViewResults,
+        locale: createSurveyDto.settings.locale,
+      },
+      questions: [],
       // ensure the creator is a collaborator
       collaborators: [userId],
     });
@@ -1624,106 +1642,149 @@ export class SurveysService {
     }
   }
 
+  // Public order changes may only permute the survey's existing membership.
+  async reorderSurveyQuestionsById(
+    userId: Types.ObjectId,
+    surveyIdParam: Types.ObjectId | string,
+    dto: UpdateSurveyQuestionsDto,
+  ) {
+    const surveyId = this.ensureObjectId(surveyIdParam, 'surveyId');
+    const user = await this.coreService.getUserById(userId);
+    const survey = await this.coreService.getSurveyById(surveyId);
+    this.coreLogicService.validateSurveyOwnership(user, survey);
+    const current = this.normalizeSurveyQuestionIds(survey.questions ?? []);
+    const requested = this.normalizeSurveyQuestionIds(dto?.questions);
+    const sorted = (ids: Types.ObjectId[]) => ids.map(id => id.toHexString()).sort();
+    const before = sorted(current);
+    const after = sorted(requested);
+    if (before.length !== after.length || before.some((id, i) => id !== after[i])) {
+      throw new BadRequestException('Question order must preserve existing survey membership');
+    }
+    return this.writeSurveyQuestionOrder(surveyId, current, requested);
+  }
+
+  // Trusted creation/unlink callers supply the membership snapshot they read.
+  // A stale full-array update must not undo a concurrent unlink or reorder.
   async updateSurveyQuestionsById(
     userId: Types.ObjectId,
     surveyIdParam: Types.ObjectId | string,
-    updateSurveyQuestionsDto: UpdateSurveyQuestionsDto,
+    dto: UpdateSurveyQuestionsDto,
+    expectedQuestions: Types.ObjectId[],
   ) {
-    const surveyObjectId = this.ensureObjectId(surveyIdParam, 'surveyId');
-    const userInfo = await this.coreService.getUserById(userId);
-    if (await this.coreLogicService.validateUserAccessBySurveyId(userInfo, surveyObjectId)) {
-      debugLogLazy(() => [
-        '[DEBUG] updateSurveyQuestionsById - Raw DTO:',
-        JSON.stringify(updateSurveyQuestionsDto),
-      ]);
-      debugLog(
-        '[DEBUG][SurveysService] Incoming questions DTO:',
-        Array.isArray(updateSurveyQuestionsDto.questions)
-          ? updateSurveyQuestionsDto.questions
-          : 'Not an array',
-      );
-      debugLog(
-        '[DEBUG] updateSurveyQuestionsById - Question IDs:',
-        Array.isArray(updateSurveyQuestionsDto.questions)
-          ? updateSurveyQuestionsDto.questions.map((id) => id.toString())
-          : 'Not an array',
-      );
+    const surveyId = this.ensureObjectId(surveyIdParam, 'surveyId');
+    const user = await this.coreService.getUserById(userId);
+    await this.coreLogicService.validateUserAccessBySurveyId(user, surveyId);
+    return this.writeSurveyQuestionOrder(
+      surveyId,
+      this.normalizeSurveyQuestionIds(expectedQuestions),
+      this.normalizeSurveyQuestionIds(dto?.questions),
+    );
+  }
 
-      // Convert all IDs to proper MongoDB ObjectIds for storage
-      const questionIds = Array.isArray(updateSurveyQuestionsDto.questions)
-        ? updateSurveyQuestionsDto.questions.map((id) => {
-            if (typeof id === 'string') {
-              if (!Types.ObjectId.isValid(id)) {
-                throw new BadRequestException('questionId is invalid');
-              }
-              return new Types.ObjectId(id);
-            }
-
-            // Support Mongo $oid shapes from raw JSON
-            if (id && typeof id === 'object' && typeof (id as any).$oid === 'string') {
-              const asString = (id as any).$oid;
-              if (!Types.ObjectId.isValid(asString)) {
-                throw new BadRequestException('questionId is invalid');
-              }
-              return new Types.ObjectId(asString);
-            }
-
-            if (id && id.toString && typeof id.toString === 'function') {
-              // This ensures we're storing the actual ObjectId reference, not just its string value
-              const asString = id.toString();
-              if (!Types.ObjectId.isValid(asString)) {
-                throw new BadRequestException('questionId is invalid');
-              }
-              return new Types.ObjectId(asString);
-            }
-            throw new BadRequestException('questionId is invalid');
-          })
-        : [];
-
-      debugLog(
-        '[DEBUG] updateSurveyQuestionsById - Final ID list for DB update:',
-        questionIds.map((id) => id.toString()),
-      );
-      debugLog(
-        '[DEBUG][SurveysService] Normalized questionIds:',
-        questionIds.map((id) => id.toString()),
-      );
-
-      if (questionIds.length > 0) {
-        // Validate that all referenced question IDs exist in the unified questions collection
-        const uniqueIds = Array.from(
-          new Set(questionIds.map((id) => id.toString())),
-        ).map((id) => new Types.ObjectId(id));
-
-        const resolvedQuestions =
-          await this.coreService.getQuestionsByManyIds(uniqueIds);
-        const resolvedSet = new Set(
-          resolvedQuestions.map((q: any) => q._id?.toString?.()).filter(Boolean),
-        );
-        const missing = uniqueIds
-          .map((id) => id.toString())
-          .filter((id) => !resolvedSet.has(id));
-
-        if (missing.length > 0) {
-          console.warn(
-            '[WARN] updateSurveyQuestionsById - Missing question documents',
-            { missingCount: missing.length },
-          );
-          throw new BadRequestException(
-            'One or more questionIds do not exist [SSQ001]',
-          );
-        }
-      }
-
-      // Update the survey document with the proper ObjectIds
-      return await this.surveyModel
-        .findByIdAndUpdate(
-          surveyObjectId,
-          { $set: { questions: questionIds } },
-          { new: true }, // ensure we get back the updated document
-        )
-        .exec();
+  // A creator has just persisted this exact question ID. If the membership
+  // compare-and-set is known not to have written, clean up that new record
+  // only after verifying it is unreferenced. Never compensate ambiguous writes.
+  async attachCreatedQuestionToSurvey(
+    userId: Types.ObjectId,
+    surveyId: Types.ObjectId | string,
+    dto: UpdateSurveyQuestionsDto,
+    expectedQuestions: Types.ObjectId[],
+    createdQuestionId: Types.ObjectId,
+  ) {
+    const created = this.ensureObjectId(createdQuestionId, 'createdQuestionId');
+    const expected = this.normalizeSurveyQuestionIds(expectedQuestions);
+    const requested = this.normalizeSurveyQuestionIds(dto?.questions);
+    const retained = requested.filter(id => !id.equals(created));
+    if (expected.some(id => id.equals(created)) ||
+        requested.length !== expected.length + 1 ||
+        retained.length !== expected.length ||
+        expected.some((id, i) => !id.equals(retained[i]))) {
+      throw new BadRequestException('Invalid newly created question membership');
     }
+    try {
+      return await this.updateSurveyQuestionsById(userId, surveyId, dto, expected);
+    } catch (error) {
+      if (!(error instanceof SurveyQuestionMembershipConflict)) throw error;
+      try {
+        if (!(await this.isQuestionReferenced(created))) {
+          await this.questionModel.findByIdAndDelete(created).exec();
+        }
+      } catch {
+        // Do not silently report retryable conflict when compensation could
+        // not be verified. A referenced question is deliberately retained.
+        throw new InternalServerErrorException(
+          'Question creation interrupted; cleanup could not be verified',
+        );
+      }
+      throw error;
+    }
+  }
+
+  private normalizeSurveyQuestionIds(ids: unknown): Types.ObjectId[] {
+    if (!Array.isArray(ids)) {
+      throw new BadRequestException('questions must be an array');
+    }
+    return ids.map(id => {
+      const value = typeof id === 'string' ? id
+        : id instanceof Types.ObjectId ? id.toHexString()
+        : id && typeof id.$oid === 'string' ? id.$oid
+        : id?.toString?.();
+      if (typeof value !== 'string' || !Types.ObjectId.isValid(value)) {
+        throw new BadRequestException('questionId is invalid');
+      }
+      return new Types.ObjectId(value);
+    });
+  }
+
+  private async writeSurveyQuestionOrder(
+    surveyId: Types.ObjectId,
+    expected: Types.ObjectId[],
+    questionIds: Types.ObjectId[],
+  ) {
+    // Read raw IDs so a legacy array of strings can also be matched exactly.
+    // The subsequent compare-and-set compares the raw ordered array, avoiding
+    // a stale membership write and Mongoose's query casting of legacy strings.
+    const raw = await this.surveyModel.collection.findOne(
+      { _id: surveyId }, { projection: { questions: 1 } },
+    );
+    const observed = this.normalizeSurveyQuestionIds(raw?.questions ?? []);
+    if (!raw || expected.length !== observed.length ||
+        expected.some((id, i) => !id.equals(observed[i]))) {
+      throw new SurveyQuestionMembershipConflict();
+    }
+    if (questionIds.length > 0) {
+      const uniqueIds = [...new Map(questionIds.map(id => [id.toHexString(), id])).values()];
+      const resolved = await this.coreService.getQuestionsByManyIds(uniqueIds);
+      const resolvedSet = new Set(resolved.map(q => q._id?.toString()));
+      if (uniqueIds.some(id => !resolvedSet.has(id.toHexString()))) {
+        throw new BadRequestException('One or more questionIds do not exist [SSQ001]');
+      }
+    }
+    const rawQuestions = !Object.prototype.hasOwnProperty.call(raw, 'questions')
+      ? { $exists: false }
+      : raw.questions === null
+        ? { $eq: null, $exists: true }
+        : raw.questions;
+    const updated = await this.surveyModel.collection.findOneAndUpdate(
+      { _id: surveyId, questions: rawQuestions },
+      { $set: { questions: questionIds } },
+      { returnDocument: 'after' },
+    );
+    if (!updated) {
+      throw new SurveyQuestionMembershipConflict();
+    }
+    return this.surveyModel.hydrate(updated);
+  }
+
+  async isQuestionReferenced(questionId: Types.ObjectId): Promise<boolean> {
+    // The global collection can contain legacy shared references as strings.
+    // Query the raw collection to avoid casting away string/uppercase forms.
+    const hex = questionId.toHexString();
+    const reference = await this.surveyModel.collection.findOne(
+      { $or: [{ questions: questionId }, { questions: new RegExp(`^${hex}$`, 'i') }] },
+      { projection: { _id: 1 } },
+    );
+    return !!reference;
   }
 
   private normalizeIdToString(

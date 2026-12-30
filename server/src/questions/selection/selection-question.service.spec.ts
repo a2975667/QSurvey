@@ -23,7 +23,7 @@ describe('SelectionQuestionService', () => {
       fixQVOptionID: jest.fn((options: any[]) => options),
     };
     const surveysService: any = {
-      updateSurveyQuestionsById: jest.fn(),
+      attachCreatedQuestionToSurvey: jest.fn(),
     };
 
     const service = new SelectionQuestionService(

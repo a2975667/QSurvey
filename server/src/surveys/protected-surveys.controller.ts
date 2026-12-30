@@ -279,7 +279,7 @@ export class ProtectedSurveysController {
     @Body() updateSurveyQuestionsDto: UpdateSurveyQuestionsDto,
   ) {
     const userid = req.user.userId;
-    return this.surveyService.updateSurveyQuestionsById(
+    return this.surveyService.reorderSurveyQuestionsById(
       userid,
       surveyId,
       updateSurveyQuestionsDto,
