@@ -1,5 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './likertQuestion.css';
+import {
+  LikertOrientation,
+  LikertOrientationPreference,
+  resolveMeasuredLikertOrientation,
+} from './orientation';
 
 interface LikertQuestionProps {
   question: {
@@ -9,6 +14,7 @@ interface LikertQuestionProps {
     scale: string[];
     minLabel?: string;
     maxLabel?: string;
+    orientationPreference?: LikertOrientationPreference;
   };
   onAnswer: (questionId: string, selection: string) => void;
   initialSelection?: string;
@@ -22,10 +28,74 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
   disabled = false 
 }) => {
   const [selection, setSelection] = useState<string>(initialSelection);
+  const scaleRef = useRef<HTMLDivElement>(null);
+  const layout = useMemo(
+    () =>
+      resolveMeasuredLikertOrientation(
+        question.scale,
+        question.minLabel,
+        question.maxLabel,
+        question.orientationPreference || 'auto',
+      ),
+    [
+      question.scale,
+      question.minLabel,
+      question.maxLabel,
+      question.orientationPreference,
+    ],
+  );
+  const initialActualOrientation =
+    question.orientationPreference === 'horizontal' && !layout.fitsHorizontal
+      ? 'vertical'
+      : layout.orientation;
+  const [actualOrientation, setActualOrientation] =
+    useState<LikertOrientation>(initialActualOrientation);
   
   useEffect(() => {
     setSelection(initialSelection);
   }, [initialSelection]);
+
+  useEffect(() => {
+    setActualOrientation(initialActualOrientation);
+  }, [initialActualOrientation, question._id]);
+
+  useEffect(() => {
+    const scaleElement = scaleRef.current;
+    if (!scaleElement) return undefined;
+
+    const updateLayout = () => {
+      const options = Array.from(
+        scaleElement.querySelectorAll<HTMLElement>('.likert-option'),
+      );
+      if (actualOrientation === 'vertical') {
+        const rowHeight = Math.max(
+          44,
+          ...options.map((option) => option.scrollHeight),
+        );
+        scaleElement.style.setProperty('--likert-option-height', `${rowHeight}px`);
+      } else if (
+        options.some(
+          (option) =>
+            option.getBoundingClientRect().width < 44 ||
+            option.scrollWidth > option.clientWidth,
+        )
+      ) {
+        setActualOrientation('vertical');
+      }
+    };
+
+    updateLayout();
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(updateLayout)
+        : undefined;
+    observer?.observe(scaleElement);
+    window.addEventListener('resize', updateLayout);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateLayout);
+    };
+  }, [actualOrientation, initialActualOrientation, question._id]);
 
   const handleSelectionChange = (value: string) => {
     if (disabled) return;
@@ -44,16 +114,20 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
 
       <div className="likert-question__body">
         <div
-          className="likert-scale"
+          ref={scaleRef}
+          className={`likert-scale likert-scale--${actualOrientation}`}
           role="radiogroup"
           aria-label={question.question}
+          data-configured-orientation={question.orientationPreference || 'auto'}
+          data-canonical-orientation={layout.orientation}
+          data-orientation={actualOrientation}
         >
-          {question.scale.map((value) => {
+          {(Array.isArray(question.scale) ? question.scale : []).map((value, index) => {
             const isSelected = selection === value;
             return (
               <label 
-                key={value} 
-                className={`likert-option ${isSelected ? 'is-selected' : ''}`}
+                key={`${value}-${index}`}
+                className="likert-option"
               >
                 <input
                   type="radio"
@@ -63,33 +137,11 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
                   onChange={() => handleSelectionChange(value)}
                   disabled={disabled}
                 />
+                <span className="likert-option__radio" aria-hidden="true" />
                 <span className="likert-option__value">{value}</span>
               </label>
             );
           })}
-        </div>
-
-        <div className="likert-dropdown">
-          <label className="likert-dropdown__label" htmlFor={`likert-select-${question._id}`}>
-            Select an option
-          </label>
-          <select
-            id={`likert-select-${question._id}`}
-            className="likert-dropdown__select"
-            value={selection}
-            onChange={(e) => handleSelectionChange(e.target.value)}
-            disabled={disabled}
-            aria-label={question.question}
-          >
-            <option value="" disabled>
-              Choose...
-            </option>
-            {question.scale.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
         </div>
 
         <div className="likert-scale-labels">

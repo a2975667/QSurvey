@@ -925,6 +925,11 @@ describe('SurveyEdit designer workflows', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /add question/i }));
     fireEvent.click(screen.getByRole('button', { name: /likert scale/i }));
+    expect(screen.getByLabelText('Response orientation:')).toHaveValue('auto');
+    expect(screen.getByTestId('likert-preview')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Response orientation:'), {
+      target: { value: 'vertical' },
+    });
 
     const questionInput = screen.getByLabelText('Question Text:');
     fireEvent.change(questionInput, { target: { value: 'My likert question' } });
@@ -955,6 +960,7 @@ describe('SurveyEdit designer workflows', () => {
       description: 'Explain Likert',
       minLabel: 'Low',
       maxLabel: 'High',
+      orientationPreference: 'vertical',
     });
     expect(body.scale).toEqual(['1', '2', '3', '4', '5']);
   });

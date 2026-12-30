@@ -3,6 +3,11 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { API_PREFIX } from '../../config';
 import {
+  LikertOrientationPreference,
+  resolveMeasuredLikertOrientation,
+} from '../../components/LikertQuestion/orientation';
+import LikertQuestionPreview from '../../components/LikertQuestion';
+import {
   isParticipantResultsSupportedQuestionType,
   resolveQuestionType as resolveQuestionTypeValue,
 } from '../../utils/questionType';
@@ -63,6 +68,7 @@ interface LikertQuestion extends BaseQuestion {
   scale: string[];
   minLabel?: string;
   maxLabel?: string;
+  orientationPreference: LikertOrientationPreference;
 }
 
 interface TextQuestion extends BaseQuestion {
@@ -300,6 +306,7 @@ const SurveyEdit: React.FC = () => {
   
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   const [savingQuestion, setSavingQuestion] = useState(false);
+  const [likertPreviewWidth, setLikertPreviewWidth] = useState(320);
 
   const selectionOptionCount =
     questionType === 'selection' && Array.isArray((questionFormData as any)?.options)
@@ -773,6 +780,7 @@ const SurveyEdit: React.FC = () => {
         scale: ['1', '2', '3', '4', '5'],
         minLabel: 'Strongly Disagree',
         maxLabel: 'Strongly Agree',
+        orientationPreference: 'auto',
         respondentResultsEnabled: false
       } as LikertQuestion);
     } else if (type === 'text') {
@@ -1024,7 +1032,11 @@ const SurveyEdit: React.FC = () => {
         } as SelectionQuestion);
       }
     } else if (questionType === 'likert') {
-      if (name === 'minLabel' || name === 'maxLabel') {
+      if (
+        name === 'minLabel' ||
+        name === 'maxLabel' ||
+        name === 'orientationPreference'
+      ) {
         // Handle scale labels for Likert questions
         const likertQuestion = questionFormData as LikertQuestion;
         setQuestionFormData({
@@ -1262,6 +1274,7 @@ const SurveyEdit: React.FC = () => {
         scale,
         minLabel,
         maxLabel,
+        orientationPreference: question.orientationPreference || 'auto',
         respondentResultsEnabled
       };
       
@@ -1726,6 +1739,16 @@ const SurveyEdit: React.FC = () => {
       
       if (likertQuestion.scale.length < 2) {
         setError('Likert scale must have at least 2 points');
+        return false;
+      }
+
+      if (likertQuestion.scale.some((value) => !value.trim())) {
+        setError('Likert scale choices cannot be blank');
+        return false;
+      }
+
+      if (new Set(likertQuestion.scale).size !== likertQuestion.scale.length) {
+        setError('Likert scale choices must be unique');
         return false;
       }
       
@@ -2877,6 +2900,71 @@ const SurveyEdit: React.FC = () => {
                 
                 {questionType === 'likert' && (
                   <>
+                    {(() => {
+                      const likertQuestion = questionFormData as LikertQuestion;
+                      const result = resolveMeasuredLikertOrientation(
+                        likertQuestion.scale,
+                        likertQuestion.minLabel,
+                        likertQuestion.maxLabel,
+                        likertQuestion.orientationPreference || 'auto',
+                      );
+                      return (
+                        <div className="likert-settings-section">
+                          <h4 className="settings-section-title">Response orientation</h4>
+                          <div className="form-group">
+                            <label htmlFor="orientationPreference">Response orientation:</label>
+                            <select
+                              id="orientationPreference"
+                              name="orientationPreference"
+                              value={likertQuestion.orientationPreference || 'auto'}
+                              onChange={handleSettingChange}
+                            >
+                              <option value="auto">Auto</option>
+                              <option value="horizontal">Horizontal</option>
+                              <option value="vertical">Vertical</option>
+                            </select>
+                            <p role="status" aria-live="polite">
+                              {likertQuestion.orientationPreference === 'horizontal' &&
+                              !result.fitsHorizontal
+                                ? 'Horizontal requested; the respondent view falls back to Vertical because the canonical layout does not fit.'
+                                : `${result.orientation === 'horizontal' ? 'Horizontal' : 'Vertical'} at 320 CSS px.`}
+                              {result.reason ? ` ${result.reason}` : ''}
+                            </p>
+                            <label htmlFor="likert-preview-width">Preview size:</label>
+                            <select
+                              id="likert-preview-width"
+                              value={likertPreviewWidth}
+                              onChange={(event) =>
+                                setLikertPreviewWidth(Number(event.target.value))
+                              }
+                            >
+                              <option value={320}>Phone (320 px)</option>
+                              <option value={768}>Tablet (768 px)</option>
+                              <option value={1280}>Desktop (1280 px)</option>
+                            </select>
+                            <div
+                              className="likert-preview"
+                              data-testid="likert-preview"
+                              style={{ maxWidth: `${likertPreviewWidth}px` }}
+                            >
+                              <LikertQuestionPreview
+                                question={{
+                                  _id: likertQuestion._id || 'likert-preview',
+                                  question: likertQuestion.question || 'Question preview',
+                                  description: likertQuestion.description,
+                                  scale: likertQuestion.scale,
+                                  minLabel: likertQuestion.minLabel,
+                                  maxLabel: likertQuestion.maxLabel,
+                                  orientationPreference:
+                                    likertQuestion.orientationPreference || 'auto',
+                                }}
+                                onAnswer={() => undefined}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
                     <div className="options-section">
                       <div className="options-header">
                         <h4>Scale Labels (left to right)</h4>

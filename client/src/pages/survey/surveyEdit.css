@@ -665,6 +665,11 @@
   border-top: 1px solid #eee;
 }
 
+.likert-preview {
+  width: 100%;
+  margin-top: 12px;
+}
+
 .text-settings-section {
   margin-top: 32px;
   padding-top: 20px;

@@ -294,7 +294,8 @@ const MultiQuestionSurveyPage: React.FC<MultiQuestionSurveyPageProps> = ({
             description: question.description,
             scale: question.scale || [],
             minLabel: question.minLabel,
-            maxLabel: question.maxLabel
+            maxLabel: question.maxLabel,
+            orientationPreference: question.orientationPreference || 'auto',
           }}
           onAnswer={handleLikertAnswer}
           initialSelection={initialValue}

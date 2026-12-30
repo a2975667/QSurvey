@@ -27,7 +27,7 @@ describe('LikertQuestion', () => {
     expect((option as HTMLInputElement).checked).toBe(true);
   });
 
-  it('supports selection via dropdown (mobile pattern)', () => {
+  it('keeps the same radio controls instead of replacing them with a dropdown', () => {
     const onAnswer = jest.fn();
     render(
       <LikertQuestion
@@ -36,11 +36,12 @@ describe('LikertQuestion', () => {
       />,
     );
 
-    const dropdown = screen.getByRole('combobox', { name: 'How satisfied are you?' });
-    fireEvent.change(dropdown, { target: { value: '4' } });
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    const option = screen.getByLabelText('4');
+    fireEvent.click(option);
 
     expect(onAnswer).toHaveBeenCalledWith('l1', '4');
-    expect((dropdown as HTMLSelectElement).value).toBe('4');
+    expect((option as HTMLInputElement).checked).toBe(true);
   });
 
   it('renders all scale options and labels for wider scales without trimming', () => {
@@ -68,5 +69,137 @@ describe('LikertQuestion', () => {
     expect(screen.getByText('Highest')).toBeInTheDocument();
     const firstRadio = container.querySelector('input[type="radio"]');
     expect(firstRadio?.getAttribute('name')).toBe(`likert-${wideQuestion._id}`);
+  });
+
+  it('uses the flat vertical layout for a stored Vertical preference and keeps zero selectable', () => {
+    const onAnswer = jest.fn();
+    render(
+      <LikertQuestion
+        question={{
+          ...question,
+          scale: ['0', '1'],
+          orientationPreference: 'vertical',
+        }}
+        onAnswer={onAnswer}
+        initialSelection="0"
+      />,
+    );
+
+    const radioGroup = screen.getByRole('radiogroup', { name: question.question });
+    expect(radioGroup).toHaveAttribute('data-configured-orientation', 'vertical');
+    expect(radioGroup).toHaveAttribute('data-orientation', 'vertical');
+    expect(screen.getByLabelText('0')).toBeChecked();
+    expect(radioGroup.querySelectorAll('input[type="radio"]')).toHaveLength(2);
+  });
+
+  it('renders disabled native radios without changing the saved selection', () => {
+    render(
+      <LikertQuestion
+        question={question}
+        onAnswer={jest.fn()}
+        initialSelection="2"
+        disabled
+      />,
+    );
+
+    expect(screen.getByLabelText('2')).toBeChecked();
+    expect(screen.getByLabelText('2')).toBeDisabled();
+  });
+
+  it('falls back to vertical when a horizontal target stops fitting and keeps the answer and focus', () => {
+    let narrowed = false;
+    const canvasContext = {
+      font: '',
+      measureText: () => ({ width: 10 }),
+    };
+    const canvasDescriptor = Object.getOwnPropertyDescriptor(
+      global,
+      'CanvasRenderingContext2D',
+    );
+    const clientWidthDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      'clientWidth',
+    );
+    const scrollWidthDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      'scrollWidth',
+    );
+    Object.defineProperty(global, 'CanvasRenderingContext2D', {
+      configurable: true,
+      value: function CanvasRenderingContext2D() {},
+    });
+    const getContext = jest
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(canvasContext as any);
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get() {
+        return this.classList?.contains('likert-option') ? (narrowed ? 40 : 56) : 320;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+      configurable: true,
+      get() {
+        return this.classList?.contains('likert-option') && narrowed ? 56 : 10;
+      },
+    });
+    const getBoundingClientRect = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const width = this.classList?.contains('likert-option')
+          ? narrowed
+            ? 40
+            : 56
+          : 320;
+        return { width, height: 44, top: 0, right: width, bottom: 44, left: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      });
+
+    try {
+      render(
+        <LikertQuestion
+          question={{
+            ...question,
+            scale: ['0', '1'],
+            orientationPreference: 'horizontal',
+          }}
+          onAnswer={jest.fn()}
+          initialSelection="0"
+        />,
+      );
+
+      const radioGroup = screen.getByRole('radiogroup', { name: question.question });
+      const selectedRadio = screen.getByLabelText('0');
+      expect(radioGroup).toHaveAttribute('data-orientation', 'horizontal');
+      selectedRadio.focus();
+
+      narrowed = true;
+      fireEvent.resize(window);
+
+      expect(radioGroup).toHaveAttribute('data-orientation', 'vertical');
+      expect(selectedRadio).toBeChecked();
+      expect(document.activeElement).toBe(selectedRadio);
+
+      narrowed = false;
+      fireEvent.resize(window);
+      expect(radioGroup).toHaveAttribute('data-orientation', 'vertical');
+    } finally {
+      getContext.mockRestore();
+      getBoundingClientRect.mockRestore();
+      if (clientWidthDescriptor) {
+        Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientWidthDescriptor);
+      } else {
+        delete (HTMLElement.prototype as any).clientWidth;
+      }
+      if (scrollWidthDescriptor) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollWidth', scrollWidthDescriptor);
+      } else {
+        delete (HTMLElement.prototype as any).scrollWidth;
+      }
+      if (canvasDescriptor) {
+        Object.defineProperty(global, 'CanvasRenderingContext2D', canvasDescriptor);
+      } else {
+        delete (global as any).CanvasRenderingContext2D;
+      }
+    }
   });
 });

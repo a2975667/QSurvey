@@ -35,6 +35,7 @@ export interface IQuestion {
     scale?: string[];
     minLabel?: string;
     maxLabel?: string;
+    orientationPreference?: 'auto' | 'horizontal' | 'vertical';
     
     // Text specific properties
     multiline?: boolean;

@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsOptional,
   IsMongoId,
+  IsIn,
 } from 'class-validator';
 import { Types } from 'mongoose';
 
@@ -44,6 +45,11 @@ export class CreateLikertQuestionDto {
   @IsString()
   @IsOptional()
   maxLabel?: string;
+
+  @ApiProperty({ enum: ['auto', 'horizontal', 'vertical'], required: false })
+  @IsIn(['auto', 'horizontal', 'vertical'])
+  @IsOptional()
+  orientationPreference?: 'auto' | 'horizontal' | 'vertical';
 
   @ApiProperty()
   @IsMongoId()
