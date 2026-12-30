@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import './likertQuestion.css';
 import {
   LikertOrientation,
@@ -29,56 +35,88 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
 }) => {
   const [selection, setSelection] = useState<string>(initialSelection);
   const scaleRef = useRef<HTMLDivElement>(null);
-  const layout = useMemo(
-    () =>
+  const preference = question.orientationPreference || 'auto';
+  const resolveLayout = useCallback(
+    (width: number) =>
       resolveMeasuredLikertOrientation(
         question.scale,
         question.minLabel,
         question.maxLabel,
-        question.orientationPreference || 'auto',
+        preference,
+        width,
       ),
     [
       question.scale,
       question.minLabel,
       question.maxLabel,
-      question.orientationPreference,
+      preference,
     ],
   );
-  const initialActualOrientation =
-    question.orientationPreference === 'horizontal' && !layout.fitsHorizontal
-      ? 'vertical'
-      : layout.orientation;
+  const [layout, setLayout] = useState(() =>
+    resolveLayout(scaleRef.current?.clientWidth || 280),
+  );
   const [actualOrientation, setActualOrientation] =
-    useState<LikertOrientation>(initialActualOrientation);
+    useState<LikertOrientation>(layout.orientation);
+  const orientationKey = JSON.stringify([
+    question._id,
+    question.scale,
+    question.minLabel,
+    question.maxLabel,
+    preference,
+  ]);
+  const previousOrientationKey = useRef('');
   
   useEffect(() => {
     setSelection(initialSelection);
   }, [initialSelection]);
 
-  useEffect(() => {
-    setActualOrientation(initialActualOrientation);
-  }, [initialActualOrientation, question._id]);
-
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scaleElement = scaleRef.current;
     if (!scaleElement) return undefined;
 
     const updateLayout = () => {
+      const availableWidth =
+        scaleElement.clientWidth ||
+        scaleElement.parentElement?.clientWidth ||
+        280;
+      const nextLayout = resolveLayout(availableWidth);
+      setLayout((current) =>
+        current.orientation === nextLayout.orientation &&
+        current.fitsHorizontal === nextLayout.fitsHorizontal &&
+        current.reason === nextLayout.reason
+          ? current
+          : nextLayout,
+      );
       const options = Array.from(
         scaleElement.querySelectorAll<HTMLElement>('.likert-option'),
       );
-      if (actualOrientation === 'vertical') {
+      if (previousOrientationKey.current !== orientationKey) {
+        previousOrientationKey.current = orientationKey;
+        setActualOrientation(
+          preference === 'horizontal' && !nextLayout.fitsHorizontal
+            ? 'vertical'
+            : nextLayout.orientation,
+        );
+      }
+      if (actualOrientation === 'vertical' || !nextLayout.fitsHorizontal) {
         const rowHeight = Math.max(
           44,
           ...options.map((option) => option.scrollHeight),
         );
         scaleElement.style.setProperty('--likert-option-height', `${rowHeight}px`);
-      } else if (
+      }
+      if (
+        actualOrientation === 'horizontal' &&
+        (!nextLayout.fitsHorizontal ||
         options.some(
           (option) =>
             option.getBoundingClientRect().width < 44 ||
-            option.scrollWidth > option.clientWidth,
-        )
+            Array.from(
+              option.querySelectorAll<HTMLElement>(
+                '.likert-option__value, .likert-option__anchor',
+              ),
+            ).some((label) => label.scrollWidth > label.clientWidth),
+        ))
       ) {
         setActualOrientation('vertical');
       }
@@ -90,12 +128,18 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
         ? new ResizeObserver(updateLayout)
         : undefined;
     observer?.observe(scaleElement);
+    if (scaleElement.parentElement) observer?.observe(scaleElement.parentElement);
     window.addEventListener('resize', updateLayout);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', updateLayout);
     };
-  }, [actualOrientation, initialActualOrientation, question._id]);
+  }, [
+    actualOrientation,
+    orientationKey,
+    preference,
+    resolveLayout,
+  ]);
 
   const handleSelectionChange = (value: string) => {
     if (disabled) return;
@@ -121,9 +165,10 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
           data-configured-orientation={question.orientationPreference || 'auto'}
           data-canonical-orientation={layout.orientation}
           data-orientation={actualOrientation}
+          style={{ '--likert-option-count': question.scale.length } as React.CSSProperties}
         >
           {(Array.isArray(question.scale) ? question.scale : []).map((value, index) => {
-            const isSelected = selection === value;
+            const isSelected = selection !== '' && selection === value;
             return (
               <label 
                 key={`${value}-${index}`}
@@ -133,20 +178,34 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
                   type="radio"
                   name={`likert-${question._id}`}
                   value={value}
+                  aria-label={[
+                    value,
+                    index === 0 ? question.minLabel : undefined,
+                    index === question.scale.length - 1
+                      ? question.maxLabel
+                      : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || `Blank response option ${index + 1}`}
                   checked={isSelected}
                   onChange={() => handleSelectionChange(value)}
                   disabled={disabled}
                 />
                 <span className="likert-option__radio" aria-hidden="true" />
                 <span className="likert-option__value">{value}</span>
+                {index === 0 && question.minLabel && (
+                  <span className="likert-option__anchor likert-option__anchor--min">
+                    {question.minLabel}
+                  </span>
+                )}
+                {index === question.scale.length - 1 && question.maxLabel && (
+                  <span className="likert-option__anchor likert-option__anchor--max">
+                    {question.maxLabel}
+                  </span>
+                )}
               </label>
             );
           })}
-        </div>
-
-        <div className="likert-scale-labels">
-          <span className="likert-label likert-label--min">{question.minLabel || ''}</span>
-          <span className="likert-label likert-label--max">{question.maxLabel || ''}</span>
         </div>
       </div>
     </div>

@@ -68,6 +68,21 @@ describe('resolveLikertOrientation', () => {
     ).toBe('vertical');
   });
 
+  it('uses the rendered parent width rather than the canonical box width', () => {
+    const result = resolveLikertOrientation(
+      ['1', '2', '3', '4', '5'],
+      undefined,
+      undefined,
+      'auto',
+      constantWidth(10),
+      226,
+    );
+
+    expect(result.orientation).toBe('vertical');
+    expect(result.fitsHorizontal).toBe(false);
+    expect(result.reason).toMatch(/44 px response targets/);
+  });
+
   it('honors explicit overrides while reporting an unfit horizontal request', () => {
     const scale = ['1', '2', '3', '4', '5', '6'];
     const horizontal = resolveLikertOrientation(

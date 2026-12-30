@@ -965,6 +965,43 @@ describe('SurveyEdit designer workflows', () => {
     expect(body.scale).toEqual(['1', '2', '3', '4', '5']);
   });
 
+  it('keeps accepted blank and duplicate choices editable and round-trips Horizontal', async () => {
+    const legacyLikert = {
+      _id: 'likert-legacy',
+      type: 'likert',
+      question: 'Legacy Likert',
+      description: 'Existing definition',
+      scale: ['1', '', '1'],
+      minLabel: 'Low',
+      maxLabel: 'High',
+      orientationPreference: 'horizontal',
+    };
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce(mockSurveyResponse([legacyLikert]))
+      .mockResolvedValueOnce(mockCollaboratorsResponse())
+      .mockResolvedValueOnce(mockSuccessResponse())
+      .mockResolvedValueOnce(mockSurveyResponse([legacyLikert]))
+      .mockResolvedValueOnce(mockCollaboratorsResponse());
+
+    renderSurveyEdit();
+    await screen.findByText('Legacy Likert');
+    fireEvent.click(screen.getByRole('button', { name: /^Edit$/i }));
+    expect(screen.getByLabelText('Response orientation:')).toHaveValue('horizontal');
+
+    const form = screen.getByLabelText('Question Text:').closest('form');
+    expect(form).not.toBeNull();
+    fireEvent.submit(form!);
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(5));
+    const updateCall = (global.fetch as jest.Mock).mock.calls[2];
+    expect(updateCall[0]).toBe(
+      `${API_PREFIX}/protected/questions/likert/${legacyLikert._id}`,
+    );
+    const body = JSON.parse(updateCall[1].body as string);
+    expect(body.scale).toEqual(['1', '', '1']);
+    expect(body.orientationPreference).toBe('horizontal');
+  });
+
   it('defaults new supported participant-results question toggles off and persists opt-in', async () => {
     (global.fetch as jest.Mock)
       .mockResolvedValueOnce(mockSurveyResponse([]))

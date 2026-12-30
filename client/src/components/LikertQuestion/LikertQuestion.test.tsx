@@ -71,6 +71,22 @@ describe('LikertQuestion', () => {
     expect(firstRadio?.getAttribute('name')).toBe(`likert-${wideQuestion._id}`);
   });
 
+  it('associates endpoint labels with their options and leaves an empty legacy choice unanswered', () => {
+    render(
+      <LikertQuestion
+        question={{
+          ...question,
+          scale: ['', 'Agree', 'Agree'],
+        }}
+        onAnswer={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Low')).toBeInTheDocument();
+    expect(screen.getByLabelText('Agree High')).toBeInTheDocument();
+    expect(screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);
+  });
+
   it('uses the flat vertical layout for a stored Vertical preference and keeps zero selectable', () => {
     const onAnswer = jest.fn();
     render(
@@ -88,7 +104,7 @@ describe('LikertQuestion', () => {
     const radioGroup = screen.getByRole('radiogroup', { name: question.question });
     expect(radioGroup).toHaveAttribute('data-configured-orientation', 'vertical');
     expect(radioGroup).toHaveAttribute('data-orientation', 'vertical');
-    expect(screen.getByLabelText('0')).toBeChecked();
+    expect(screen.getByLabelText('0 Low')).toBeChecked();
     expect(radioGroup.querySelectorAll('input[type="radio"]')).toHaveLength(2);
   });
 
@@ -168,7 +184,7 @@ describe('LikertQuestion', () => {
       );
 
       const radioGroup = screen.getByRole('radiogroup', { name: question.question });
-      const selectedRadio = screen.getByLabelText('0');
+      const selectedRadio = screen.getByLabelText('0 Low');
       expect(radioGroup).toHaveAttribute('data-orientation', 'horizontal');
       selectedRadio.focus();
 

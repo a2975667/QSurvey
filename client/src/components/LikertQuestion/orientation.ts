@@ -23,7 +23,7 @@ export const resolveLikertOrientation = (
   preference: LikertOrientationPreference = 'auto',
   measureText: (text: string, anchor: boolean) => number = (text) =>
     Array.from(text).length * 15,
-  smallestScaleBox = LIKERT_LAYOUT.smallestScaleBox,
+  availableScaleWidth: number = LIKERT_LAYOUT.smallestScaleBox,
 ): LikertOrientationResult => {
   const cleanScale = Array.isArray(scale) ? scale : [];
   if (
@@ -39,14 +39,14 @@ export const resolveLikertOrientation = (
   }
 
   const cellWidth =
-    (smallestScaleBox - (cleanScale.length - 1) * LIKERT_LAYOUT.gap) /
+    (availableScaleWidth - (cleanScale.length - 1) * LIKERT_LAYOUT.gap) /
     cleanScale.length;
   const availableLabelWidth = cellWidth - LIKERT_LAYOUT.cellPadding;
   if (cellWidth < LIKERT_LAYOUT.minimumTarget) {
     return {
       orientation: preference === 'horizontal' ? 'horizontal' : 'vertical',
       fitsHorizontal: false,
-      reason: 'There is not enough width for 44 px response targets at 320 px.',
+      reason: 'There is not enough width for 44 px response targets.',
     };
   }
 
@@ -109,6 +109,7 @@ export const resolveMeasuredLikertOrientation = (
   minLabel: string | undefined,
   maxLabel: string | undefined,
   preference: LikertOrientationPreference = 'auto',
+  availableScaleWidth: number = LIKERT_LAYOUT.smallestScaleBox,
 ): LikertOrientationResult =>
   resolveLikertOrientation(
     scale,
@@ -116,4 +117,5 @@ export const resolveMeasuredLikertOrientation = (
     maxLabel,
     preference,
     measureLikertText,
+    availableScaleWidth,
   );

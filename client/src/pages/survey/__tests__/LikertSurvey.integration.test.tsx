@@ -199,7 +199,7 @@ describe('SurveyView Likert rendering and submission flow', () => {
 
     // Likert question rendered first
     await screen.findByText('Satisfaction');
-    const radio = screen.getByLabelText('1');
+    const radio = screen.getByLabelText('1 Low');
     fireEvent.click(radio);
 
     const submit = screen.getByRole('button', { name: /next/i });

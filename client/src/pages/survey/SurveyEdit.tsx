@@ -1742,16 +1742,6 @@ const SurveyEdit: React.FC = () => {
         return false;
       }
 
-      if (likertQuestion.scale.some((value) => !value.trim())) {
-        setError('Likert scale choices cannot be blank');
-        return false;
-      }
-
-      if (new Set(likertQuestion.scale).size !== likertQuestion.scale.length) {
-        setError('Likert scale choices must be unique');
-        return false;
-      }
-      
       if (!likertQuestion.minLabel || !likertQuestion.maxLabel) {
         setError('Scale labels are required');
         return false;

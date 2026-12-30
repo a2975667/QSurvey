@@ -284,9 +284,9 @@ const MultiQuestionSurveyPage: React.FC<MultiQuestionSurveyPageProps> = ({
   const renderLikertQuestion = (question: IQuestion) => {
     if (question.type !== 'likert') return null;
     const questionId = resolveQuestionId(question);
-    const initialValue = answerMaps.likertSelections[questionId] || '';
+    const initialValue = answerMaps.likertSelections[questionId] ?? '';
     return (
-      <div key={questionId} className="question-item">
+      <div key={questionId} className="question-item question-item--likert">
         <LikertQuestion
           question={{
             _id: questionId,
