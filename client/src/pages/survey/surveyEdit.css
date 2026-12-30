@@ -665,6 +665,31 @@
   border-top: 1px solid #eee;
 }
 
+.likert-preview {
+  width: 100%;
+  margin-top: 12px;
+  overflow: hidden;
+}
+
+.likert-preview__viewport {
+  box-sizing: border-box;
+  max-width: 90%;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.likert-preview__group {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 15px;
+}
+
+.likert-preview__item {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
 .text-settings-section {
   margin-top: 32px;
   padding-top: 20px;

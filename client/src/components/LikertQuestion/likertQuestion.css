@@ -1,160 +1,199 @@
 .likert-question {
-  background: #fff;
-  border: 1px solid #e4e4e4;
-  border-radius: 8px;
-  padding: 24px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  font-family: "Nunito Sans", sans-serif;
+  background: transparent;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
 }
 
 .likert-question__header {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .likert-question__title {
   font-size: 18px;
   font-weight: 600;
-  color: #111827;
-  margin: 0 0 8px 0;
+  color: #20222A;
+  margin: 0 0 6px 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .likert-question__description {
   font-size: 14px;
-  color: #4b5563;
+  color: #666666;
   margin: 0;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .likert-question__body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   box-sizing: border-box;
 }
 
 .likert-scale {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(var(--likert-option-count), minmax(0, 1fr));
   gap: 4px;
-  justify-content: space-between;
   width: 100%;
   box-sizing: border-box;
-  flex-wrap: nowrap;
+}
+
+.likert-scale--vertical {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(var(--likert-option-count), minmax(44px, 1fr));
+}
+
+.likert-scale--vertical .likert-option {
+  height: 100%;
 }
 
 .likert-option {
   position: relative;
-  flex: 1 1 0;
   min-width: 0;
-  text-align: center;
-  padding: 6px 4px;
-  background: #fff;
-  border: 1px solid #e4e4e4;
-  border-radius: 8px;
-  color: #111827;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 18px auto;
+  justify-items: center;
+  align-content: start;
+  row-gap: 4px;
+  padding: 2px 1px;
+  color: #20222A;
   cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   user-select: none;
 }
 
 .likert-option input[type="radio"] {
   position: absolute;
+  width: 1px;
+  height: 1px;
   opacity: 0;
-  pointer-events: none;
 }
 
-.likert-option:hover {
-  border-color: #A6C2CE;
-  box-shadow: 0 4px 10px rgba(166, 194, 206, 0.12);
+.likert-option__radio {
+  display: block;
+  width: 18px;
+  height: 18px;
+  justify-self: center;
+  box-sizing: border-box;
+  border: 1.5px solid #6E799C;
+  border-radius: 50%;
 }
 
-.likert-option.is-selected {
-  background: rgba(166, 194, 206, 0.16);
-  border-color: #A6C2CE;
-  box-shadow: 0 4px 12px rgba(166, 194, 206, 0.14);
-  color: #0f172a;
+.likert-option input:checked + .likert-option__radio {
+  border: 2px solid #6E799C;
+  background: radial-gradient(circle, #6E799C 0 42%, transparent 45%);
+}
+
+.likert-option input:focus-visible + .likert-option__radio {
+  outline: 2px solid #6E799C;
+  outline-offset: 3px;
+}
+
+.likert-option:hover .likert-option__radio {
+  border-color: #6E799C;
 }
 
 .likert-option__value {
-  font-size: clamp(8px, 0.8vw, 13px);
-  font-weight: 600;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
   line-height: 1.25;
   display: block;
   width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.likert-scale-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: #4b5563;
+.likert-option__anchor {
+  font-family: inherit;
+  font-size: 13px;
+  color: #666666;
   width: 100%;
   box-sizing: border-box;
-  padding: 0 2px;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
-.likert-label {
-  max-width: 45%;
-  text-align: left;
+.likert-option input:disabled {
+  cursor: not-allowed;
 }
 
-.likert-label--max {
-  text-align: right;
+.likert-option input:disabled ~ .likert-option__radio,
+.likert-option input:disabled ~ .likert-option__labels {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
-.likert-dropdown {
-  display: none;
-  flex-direction: column;
-  gap: 6px;
+.likert-scale--horizontal .likert-option__value {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
-.likert-dropdown__label {
-  font-size: 14px;
-  color: #4b5563;
-}
-
-.likert-dropdown__select {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid #e4e4e4;
-  border-radius: 8px;
-  font-size: 15px;
-  background: #fff;
-  color: #111827;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-}
-
-.likert-dropdown__select:focus {
-  border-color: #A6C2CE;
-  box-shadow: 0 4px 12px rgba(166, 194, 206, 0.12);
-  outline: none;
-}
-
-.likert-dropdown__select:disabled {
-  background: #f1f1f1;
-  color: #6b7280;
+.likert-scale--horizontal .likert-option__anchor {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 @media (max-width: 768px) {
-  .likert-question {
-    padding: 16px;
-  }
-
   .likert-question__title {
     font-size: 16px;
   }
+}
 
-  .likert-scale {
-    display: none;
+/* Flat label groups: numeric anchors directly beneath their own horizontal response. */
+.likert-option__labels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+}
+.likert-scale--vertical .likert-option {
+  grid-template-columns: 14px minmax(0, 1fr);
+  grid-template-rows: auto;
+  column-gap: 10px;
+  align-items: center;
+  align-content: center;
+  justify-items: start;
+  padding: 6px 1px;
+  background: #FFFFFF;
+}
+.likert-scale--vertical .likert-option__labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+  justify-content: flex-start;
+}
+.likert-scale--vertical .likert-option__value,
+.likert-scale--vertical .likert-option__anchor {
+  width: auto;
+  max-width: 100%;
+  text-align: left;
+  min-width: 0;
+}
+.likert-scale--vertical .likert-option__radio {
+  width: 14px;
+  height: 14px;
+  justify-self: center;
+}
+.likert-scale--vertical .likert-option:has(input:checked) {
+  background: #EBF2F4;
+}
+@media (forced-colors: active) {
+  .likert-scale--vertical .likert-option:has(input:checked) { background: Canvas; }
+  .likert-option__radio { border-color: ButtonText; }
+  .likert-option input:checked + .likert-option__radio {
+    border-color: Highlight; background: radial-gradient(circle, Highlight 0 42%, Canvas 45%); forced-color-adjust: none;
   }
-
-  .likert-dropdown {
-    display: flex;
-  }
+  .likert-option input:focus-visible + .likert-option__radio { outline-color: Highlight; }
 }

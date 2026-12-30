@@ -47,6 +47,7 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "test:browser": "playwright test",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {

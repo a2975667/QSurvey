@@ -29,6 +29,9 @@ export class LikertQuestion extends Question {
   
   @Prop()
   maxLabel: string;
+
+  @Prop({ type: String, enum: ['auto', 'horizontal', 'vertical'] })
+  orientationPreference?: 'auto' | 'horizontal' | 'vertical';
   
   @Prop({ type: Types.ObjectId, ref: 'QuestionGroup' })
   groupId: Types.ObjectId;

@@ -251,7 +251,7 @@ describe('Non-QV submission completes using result ids', () => {
     expect(batches[0]).toMatchObject({ skippedQuestionIds: ['first'] });
     expect(batches[0]).not.toHaveProperty('responses');
     expect(completeSurveySubmission).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByLabelText('3'));
+    fireEvent.click(screen.getByRole('radio', { name: '3 High' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await screen.findByText('Last optional');
     fireEvent.change(screen.getByPlaceholderText('Type your answer here...'), { target: { value: '   ' } });
@@ -328,7 +328,7 @@ describe('Non-QV submission completes using result ids', () => {
     expect(batches[1]).not.toHaveProperty('responses');
     expect(savedText).toBeUndefined();
     expect(store.getState().unifiedResponses.questionResponseIds['text-1']).toBeUndefined();
-    fireEvent.click(screen.getByLabelText('3'));
+    fireEvent.click(screen.getByRole('radio', { name: '3 High' }));
     fireEvent.click(screen.getByRole('button', { name: /submit responses/i }));
     await waitFor(() => expect(completeSurveySubmission).toHaveBeenCalledTimes(1));
     expect(batches).toHaveLength(3);
