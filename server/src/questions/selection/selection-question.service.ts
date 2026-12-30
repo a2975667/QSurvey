@@ -170,10 +170,12 @@ export class SelectionQuestionService {
       : [];
     currentQuestions.push(savedQuestion._id);
 
-    await this.surveysService.updateSurveyQuestionsById(
+    await this.surveysService.attachCreatedQuestionToSurvey(
       userId,
       createSelectionQuestionDto.surveyId,
       { questions: currentQuestions } as UpdateSurveyQuestionsDto,
+      survey.questions ?? [],
+      savedQuestion._id,
     );
 
     return savedQuestion;

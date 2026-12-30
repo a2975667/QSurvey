@@ -19,7 +19,7 @@ describe('TextService.createTextQuestion', () => {
 
     let capturedQuestions: string[] = [];
     const surveysService = {
-      updateSurveyQuestionsById: jest.fn(async (_user: any, _survey: any, dto: any) => {
+      attachCreatedQuestionToSurvey: jest.fn(async (_user: any, _survey: any, dto: any) => {
         capturedQuestions = (dto?.questions || []).map((q: any) => q.toString());
         return {
           _id: surveyId,
@@ -64,9 +64,9 @@ describe('TextService.createTextQuestion', () => {
 
     expect(result._id.toString()).toBe(savedId.toString());
     expect(result.required).toBe(false);
-    expect(surveysService.updateSurveyQuestionsById).toHaveBeenCalledTimes(1);
+    expect(surveysService.attachCreatedQuestionToSurvey).toHaveBeenCalledTimes(1);
     const [calledUserId, calledSurveyId] =
-      surveysService.updateSurveyQuestionsById.mock.calls[0];
+      surveysService.attachCreatedQuestionToSurvey.mock.calls[0];
     expect(calledUserId.toString()).toBe(userId.toString());
     expect(calledSurveyId.toString()).toBe(surveyId.toString());
     // We at least propagated two question IDs into the survey update (existing + newly saved)
@@ -86,7 +86,7 @@ describe('TextService.createTextQuestion', () => {
       {} as any,
       textModel as any,
       {
-        updateSurveyQuestionsById: jest.fn().mockResolvedValue({
+        attachCreatedQuestionToSurvey: jest.fn().mockResolvedValue({
           _id: surveyId,
           questions: [savedId],
         }),

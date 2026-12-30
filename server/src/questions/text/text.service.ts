@@ -102,10 +102,12 @@ export class TextService {
       }
 
       // Update the survey with the new question list
-      const updatedSurvey = await this.surveysService.updateSurveyQuestionsById(
+      const updatedSurvey = await this.surveysService.attachCreatedQuestionToSurvey(
         userId,
         surveyId,
         { questions: updatedQuestionIds } as UpdateSurveyQuestionsDto,
+        survey.questions ?? [],
+        savedQuestion._id,
       );
       
       debugLog('[DEBUG] Updated survey:', updatedSurvey._id.toString());

@@ -100,10 +100,12 @@ export class LikertService {
       }
 
       // Update the survey with the new question list (no DTO re-generation that could mutate IDs)
-      const updatedSurvey = await this.surveysService.updateSurveyQuestionsById(
+      const updatedSurvey = await this.surveysService.attachCreatedQuestionToSurvey(
         userId,
         surveyId,
         { questions: updatedQuestionIds } as any,
+        survey.questions ?? [],
+        savedQuestion._id,
       );
       
       debugLog('[DEBUG] Updated survey:', updatedSurvey._id.toString());

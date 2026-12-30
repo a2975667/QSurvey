@@ -4,7 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Question, QuestionDocument } from './../schemas/question.schema';
 import { SurveysService } from 'src/surveys/surveys.service';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 
 @Injectable()
 export class QuestionsService {
@@ -30,8 +30,10 @@ export class QuestionsService {
     questionId: Types.ObjectId,
   ): Promise<Question | undefined> {
     const userInfo = await this.coreService.getUserById(userId);
-    await this.coreLogicService.validateUserAccessBySurveyId(userInfo, surveyId);
-    return await this.coreService.getQuestionById(questionId);
+    const survey = await this.coreService.getSurveyById(surveyId);
+    this.coreLogicService.validateSurveyOwnership(userInfo, survey);
+    const target = this.requireMemberQuestionId(survey?.questions, questionId);
+    return await this.coreService.getQuestionById(target);
   }
 
   async removeQuestionById(
@@ -43,30 +45,37 @@ export class QuestionsService {
     const survey = await this.coreService.getSurveyById(surveyId);
     this.coreLogicService.validateSurveyOwnership(user, survey);
 
-    const currentQuestions = Array.isArray(survey.questions) ? survey.questions : [];
-    const currentQuestionIds = currentQuestions.map((q: any) =>
-      q && typeof q.toString === 'function' ? q.toString() : String(q),
-    );
+    const target = this.requireMemberQuestionId(survey?.questions, questionId);
+    const current = (survey.questions ?? []).map(id => new Types.ObjectId(id.toString()));
+    const filtered = current.filter(id => !id.equals(target));
 
-    const filteredQuestionIds = currentQuestionIds
-      .filter((id) => id !== questionId.toString())
-      .map((id) => new Types.ObjectId(id));
-
-    // Update survey.questions with the filtered list using the shared validation path
-    await this.surveysService.updateSurveyQuestionsById(
+    // Unlink only from the authorized survey, removing all occurrences of this ID.
+    const updated = await this.surveysService.updateSurveyQuestionsById(
       userId,
       surveyId,
-      { questions: filteredQuestionIds } as any,
+      { questions: filtered },
+      current,
     );
-    // Todo: need to remove question from survey
-    // Todo: need to warn user if there are responses for question
-    const deletedQuestion = await this.questionModel
-      .findByIdAndDelete(questionId)
-      .exec();
-    if (deletedQuestion) {
-      return await this.coreService.getSurveyById(surveyId);
-    } else {
-      throw new BadRequestException('Cannot Find QuestionId. [QS0072]');
+    // Keep the shared question record while any survey still references it.
+    // Public reorder/create cannot introduce an existing ID, and trusted
+    // membership writes reject stale snapshots rather than reattaching it.
+    if (!(await this.surveysService.isQuestionReferenced(target))) {
+      await this.questionModel.findByIdAndDelete(target).exec();
     }
+    return updated;
+  }
+
+  private requireMemberQuestionId(
+    questions: Types.ObjectId[] | undefined,
+    rawQuestionId: Types.ObjectId | string,
+  ): Types.ObjectId {
+    if (!Types.ObjectId.isValid(rawQuestionId)) {
+      throw new BadRequestException('questionId is invalid');
+    }
+    const questionId = new Types.ObjectId(rawQuestionId);
+    if (!(questions ?? []).some(id => questionId.equals(id))) {
+      throw new NotFoundException('Question is not part of this survey');
+    }
+    return questionId;
   }
 }

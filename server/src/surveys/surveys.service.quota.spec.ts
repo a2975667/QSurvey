@@ -34,6 +34,21 @@ describe('survey creation quota', () => {
     expect(surveyModel).toHaveBeenCalledWith(expect.objectContaining({ collaborators: [userId] }));
   });
 
+  it('allowlists survey creation and ignores injected membership and nested extras', async () => {
+    const extra = new Types.ObjectId();
+    await service.createNewSurvey(userId, {
+      title: 'New', description: 'Description', tags: ['a'],
+      questions: [extra], collaborators: [extra], _id: extra, isPinned: true,
+      settings: { hasSKey: false, sKeyValue: '', hasUKey: false, isAvailable: true,
+        respondentsCanViewResults: false, locale: 'zh-TW', injected: true },
+    } as any);
+    expect(surveyModel).toHaveBeenCalledWith({
+      title: 'New', description: 'Description', tags: ['a'], questions: [], collaborators: [userId],
+      settings: { hasSKey: false, sKeyValue: '', hasUKey: false, isAvailable: true,
+        respondentsCanViewResults: false, locale: 'zh-TW' },
+    });
+  });
+
   it.each([50, 51, 500])('rejects an ordinary account with %i projects before writing', async (total) => {
     count.mockResolvedValue([{ total }]);
     await expect(service.createNewSurvey(userId, {} as any)).rejects.toBeInstanceOf(ConflictException);

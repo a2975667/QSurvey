@@ -102,9 +102,9 @@ export class QvPlusService {
 
     // 6. Persist the updated survey.questions array.
     //    IMPORTANT: pass a plain object, not plainToClass — see SSQ001 invariant.
-    await this.surveysService.updateSurveyQuestionsById(userId, surveyId, {
+    await this.surveysService.attachCreatedQuestionToSurvey(userId, surveyId, {
       questions: updatedQuestions,
-    });
+    }, survey.questions ?? [], questionIdToAdd);
 
     return createdQuestion;
   }

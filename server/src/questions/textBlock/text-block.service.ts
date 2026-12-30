@@ -58,9 +58,9 @@ export class TextBlockService {
       savedQuestion._id as Types.ObjectId,
     ];
 
-    await this.surveysService.updateSurveyQuestionsById(userId, surveyId, {
+    await this.surveysService.attachCreatedQuestionToSurvey(userId, surveyId, {
       questions: updatedQuestionIds,
-    } as UpdateSurveyQuestionsDto);
+    } as UpdateSurveyQuestionsDto, survey.questions ?? [], savedQuestion._id);
 
     return savedQuestion;
   }
