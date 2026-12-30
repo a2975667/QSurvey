@@ -666,4 +666,68 @@ describe('SubmittedResultsSection', () => {
       expect(resultFetchCalls()[0]?.[0]).toEqual(expect.stringContaining(`questionId=${APPROVAL_ID}`));
     });
   });
+
+  it('shows empty approval state when responses are zero even with zero-filled optionTotals', async () => {
+    (global as any).fetch = jest.fn((url: string) => {
+      if (url.includes('/survey/responses/') && url.includes('/results/questions')) {
+        return Promise.resolve(
+          mockResponse({
+            questions: [
+              {
+                id: APPROVAL_ID,
+                label: 'Approve options',
+                type: 'approval',
+                respondentResultsEnabled: true,
+                options: [
+                  { optionId: 'opt1', optionName: 'Option 1' },
+                  { optionId: 'opt2', optionName: 'Option 2' },
+                  { optionId: 'opt3', optionName: 'Option 3' },
+                ],
+              },
+            ],
+          }),
+        );
+      }
+      if (url.includes('/survey/responses/') && url.includes('/results')) {
+        return Promise.resolve(
+          mockResponse({
+            meta: {
+              surveyId: SURVEY_ID,
+              questionId: APPROVAL_ID,
+              questionType: 'approval',
+              optionTotals: [
+                { optionId: 'opt1', optionName: 'Option 1', sum: 0 },
+                { optionId: 'opt2', optionName: 'Option 2', sum: 0 },
+                { optionId: 'opt3', optionName: 'Option 3', sum: 0 },
+              ],
+              grandTotal: 0,
+              counts: { responses: 0, votes: 0, statusFilter: 'Complete' },
+            },
+            raw: [],
+            nextCursor: null,
+          }),
+        );
+      }
+      if (url.includes('/survey/responses/')) {
+        return Promise.resolve(mockResponse(snapshotPayload));
+      }
+      return Promise.reject(new Error(`Unhandled fetch: ${url}`));
+    });
+
+    await act(async () => {
+      render(
+        <Provider store={createTestStore()}>
+          <SubmittedResultsSection surveyId={SURVEY_ID} uuid={UUID} />
+        </Provider>,
+      );
+    });
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /refresh results/i })).toBeEnabled(),
+    );
+    expect(screen.getByText('Option counts for this question')).toBeInTheDocument();
+    expect(screen.getByText('No group responses yet.')).toBeInTheDocument();
+    expect(screen.queryByTestId('approval-sticker-stub')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('bar-stub')).not.toBeInTheDocument();
+  });
 });
