@@ -3,7 +3,7 @@ import { resolveLikertOrientation } from './orientation';
 const constantWidth = (width: number) => () => width;
 
 describe('resolveLikertOrientation', () => {
-  it.each([2, 4, 5])('fits short labels with %i choices when the target fits', (count) => {
+  it.each([2, 4])('fits short labels with %i choices when the target fits', (count) => {
     const result = resolveLikertOrientation(
       Array.from({ length: count }, (_, index) => String(index + 1)),
       undefined,
@@ -14,6 +14,19 @@ describe('resolveLikertOrientation', () => {
 
     expect(result.orientation).toBe('horizontal');
     expect(result.fitsHorizontal).toBe(true);
+  });
+
+  it('resolves five short labels vertically at the 226 px respondent scale width', () => {
+    const result = resolveLikertOrientation(
+      ['1', '2', '3', '4', '5'],
+      undefined,
+      undefined,
+      'auto',
+      constantWidth(10),
+    );
+
+    expect(result.orientation).toBe('vertical');
+    expect(result.fitsHorizontal).toBe(false);
   });
 
   it.each([6, 7, 10, 11])('uses vertical tracks when %i targets cannot fit', (count) => {
@@ -37,6 +50,7 @@ describe('resolveLikertOrientation', () => {
       'High',
       'auto',
       (text, anchor) => (anchor ? 50.8 : 10),
+      280,
     );
     const over = resolveLikertOrientation(
       scale,
@@ -44,6 +58,7 @@ describe('resolveLikertOrientation', () => {
       'High',
       'auto',
       (text, anchor) => (anchor ? 50.815625 : 10),
+      280,
     );
 
     expect(fits.orientation).toBe('horizontal');

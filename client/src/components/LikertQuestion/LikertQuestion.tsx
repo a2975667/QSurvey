@@ -9,6 +9,7 @@ import './likertQuestion.css';
 import {
   LikertOrientation,
   LikertOrientationPreference,
+  LIKERT_LAYOUT,
   resolveMeasuredLikertOrientation,
 } from './orientation';
 
@@ -21,6 +22,7 @@ interface LikertQuestionProps {
     minLabel?: string;
     maxLabel?: string;
     orientationPreference?: LikertOrientationPreference;
+    required?: boolean;
   };
   onAnswer: (questionId: string, selection: string) => void;
   initialSelection?: string;
@@ -52,11 +54,10 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
       preference,
     ],
   );
-  const [layout, setLayout] = useState(() =>
-    resolveLayout(scaleRef.current?.clientWidth || 280),
+  const layout = resolveLayout(LIKERT_LAYOUT.smallestScaleBox);
+  const [actualOrientation, setActualOrientation] = useState<LikertOrientation>(
+    layout.orientation,
   );
-  const [actualOrientation, setActualOrientation] =
-    useState<LikertOrientation>(layout.orientation);
   const orientationKey = JSON.stringify([
     question._id,
     question.scale,
@@ -75,39 +76,15 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
     if (!scaleElement) return undefined;
 
     const updateLayout = () => {
-      const availableWidth =
-        scaleElement.clientWidth ||
-        scaleElement.parentElement?.clientWidth ||
-        280;
-      const nextLayout = resolveLayout(availableWidth);
-      setLayout((current) =>
-        current.orientation === nextLayout.orientation &&
-        current.fitsHorizontal === nextLayout.fitsHorizontal &&
-        current.reason === nextLayout.reason
-          ? current
-          : nextLayout,
-      );
       const options = Array.from(
         scaleElement.querySelectorAll<HTMLElement>('.likert-option'),
       );
       if (previousOrientationKey.current !== orientationKey) {
         previousOrientationKey.current = orientationKey;
-        setActualOrientation(
-          preference === 'horizontal' && !nextLayout.fitsHorizontal
-            ? 'vertical'
-            : nextLayout.orientation,
-        );
-      }
-      if (actualOrientation === 'vertical' || !nextLayout.fitsHorizontal) {
-        const rowHeight = Math.max(
-          44,
-          ...options.map((option) => option.scrollHeight),
-        );
-        scaleElement.style.setProperty('--likert-option-height', `${rowHeight}px`);
+        setActualOrientation(layout.orientation);
       }
       if (
         actualOrientation === 'horizontal' &&
-        (!nextLayout.fitsHorizontal ||
         options.some(
           (option) =>
             option.getBoundingClientRect().width < 44 ||
@@ -116,7 +93,7 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
                 '.likert-option__value, .likert-option__anchor',
               ),
             ).some((label) => label.scrollWidth > label.clientWidth),
-        ))
+        )
       ) {
         setActualOrientation('vertical');
       }
@@ -136,9 +113,8 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
     };
   }, [
     actualOrientation,
+    layout.orientation,
     orientationKey,
-    preference,
-    resolveLayout,
   ]);
 
   const handleSelectionChange = (value: string) => {
@@ -152,7 +128,12 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
       <div className="likert-question__header">
         <h3 className="likert-question__title">{question.question}</h3>
         {question.description && (
-          <p className="likert-question__description">{question.description}</p>
+          <p
+            id={`likert-description-${question._id}`}
+            className="likert-question__description"
+          >
+            {question.description}
+          </p>
         )}
       </div>
 
@@ -162,6 +143,12 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
           className={`likert-scale likert-scale--${actualOrientation}`}
           role="radiogroup"
           aria-label={question.question}
+          aria-describedby={
+            question.description
+              ? `likert-description-${question._id}`
+              : undefined
+          }
+          aria-required={question.required !== false}
           data-configured-orientation={question.orientationPreference || 'auto'}
           data-canonical-orientation={layout.orientation}
           data-orientation={actualOrientation}

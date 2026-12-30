@@ -41,7 +41,7 @@
 
 .likert-scale--vertical {
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: var(--likert-option-height, auto);
+  grid-template-rows: repeat(var(--likert-option-count), minmax(44px, 1fr));
 }
 
 .likert-scale--vertical .likert-option {

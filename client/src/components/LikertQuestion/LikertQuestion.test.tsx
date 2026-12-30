@@ -84,6 +84,11 @@ describe('LikertQuestion', () => {
 
     expect(screen.getByLabelText('Low')).toBeInTheDocument();
     expect(screen.getByLabelText('Agree High')).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup')).toHaveAttribute(
+      'aria-describedby',
+      'likert-description-l1',
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
     expect(screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);
   });
 

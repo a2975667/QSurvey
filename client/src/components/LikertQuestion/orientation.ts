@@ -2,7 +2,7 @@ export type LikertOrientationPreference = 'auto' | 'horizontal' | 'vertical';
 export type LikertOrientation = Exclude<LikertOrientationPreference, 'auto'>;
 
 export const LIKERT_LAYOUT = {
-  smallestScaleBox: 280,
+  smallestScaleBox: 226,
   gap: 4,
   cellPadding: 2,
   minimumTarget: 44,

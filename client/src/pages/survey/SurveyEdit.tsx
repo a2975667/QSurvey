@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { API_PREFIX } from '../../config';
 import {
+  LIKERT_LAYOUT,
   LikertOrientationPreference,
   resolveMeasuredLikertOrientation,
 } from '../../components/LikertQuestion/orientation';
@@ -2897,6 +2898,7 @@ const SurveyEdit: React.FC = () => {
                         likertQuestion.minLabel,
                         likertQuestion.maxLabel,
                         likertQuestion.orientationPreference || 'auto',
+                        LIKERT_LAYOUT.smallestScaleBox,
                       );
                       return (
                         <div className="likert-settings-section">
@@ -2937,19 +2939,29 @@ const SurveyEdit: React.FC = () => {
                               data-testid="likert-preview"
                               style={{ maxWidth: `${likertPreviewWidth}px` }}
                             >
-                              <LikertQuestionPreview
-                                question={{
-                                  _id: likertQuestion._id || 'likert-preview',
-                                  question: likertQuestion.question || 'Question preview',
-                                  description: likertQuestion.description,
-                                  scale: likertQuestion.scale,
-                                  minLabel: likertQuestion.minLabel,
-                                  maxLabel: likertQuestion.maxLabel,
-                                  orientationPreference:
-                                    likertQuestion.orientationPreference || 'auto',
-                                }}
-                                onAnswer={() => undefined}
-                              />
+                              <div
+                                className="likert-preview__viewport"
+                                style={{ width: `${likertPreviewWidth}px` }}
+                              >
+                                <div className="likert-preview__group">
+                                  <div className="likert-preview__item">
+                                    <LikertQuestionPreview
+                                      key={`${likertQuestion._id || 'new'}-${likertPreviewWidth}-${JSON.stringify(likertQuestion.scale)}-${likertQuestion.orientationPreference}`}
+                                      question={{
+                                        _id: likertQuestion._id || 'likert-preview',
+                                        question: likertQuestion.question || 'Question preview',
+                                        description: likertQuestion.description,
+                                        scale: likertQuestion.scale,
+                                        minLabel: likertQuestion.minLabel,
+                                        maxLabel: likertQuestion.maxLabel,
+                                        orientationPreference:
+                                          likertQuestion.orientationPreference || 'auto',
+                                      }}
+                                      onAnswer={() => undefined}
+                                    />
+                                  </div>
+                                </div>
+                              </div>
                             </div>
                           </div>
                         </div>
