@@ -1,26 +1,30 @@
 .likert-question {
-  background: #fff;
+  font-family: "Nunito Sans", sans-serif;
+  background: transparent;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
 }
 
 .likert-question__header {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .likert-question__title {
   font-size: 18px;
   font-weight: 600;
-  color: #111827;
-  margin: 0 0 8px 0;
+  color: #20222A;
+  margin: 0 0 6px 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .likert-question__description {
   font-size: 14px;
-  color: #4b5563;
+  color: #666666;
   margin: 0;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .likert-question__body {
@@ -54,12 +58,13 @@
   min-height: 44px;
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: 16px auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 18px auto;
   justify-items: center;
   align-content: start;
   row-gap: 4px;
   padding: 2px 1px;
-  color: #111827;
+  color: #20222A;
   cursor: pointer;
   user-select: none;
 }
@@ -73,29 +78,30 @@
 
 .likert-option__radio {
   display: block;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
+  width: 18px;
+  height: 18px;
+  justify-self: center;
   box-sizing: border-box;
-  border: 1px solid #4b5563;
+  border: 1.5px solid #6E799C;
   border-radius: 50%;
 }
 
 .likert-option input:checked + .likert-option__radio {
-  border: 5px solid #174b62;
+  border: 2px solid #6E799C;
+  background: radial-gradient(circle, #6E799C 0 42%, transparent 45%);
 }
 
 .likert-option input:focus-visible + .likert-option__radio {
-  outline: 2px solid #176a8a;
+  outline: 2px solid #6E799C;
   outline-offset: 3px;
 }
 
 .likert-option:hover .likert-option__radio {
-  border-color: #176a8a;
+  border-color: #6E799C;
 }
 
 .likert-option__value {
-  font-family: Arial, sans-serif;
+  font-family: inherit;
   font-size: 15px;
   font-weight: 400;
   line-height: 1.25;
@@ -107,17 +113,13 @@
 }
 
 .likert-option__anchor {
-  font-family: Arial, sans-serif;
+  font-family: inherit;
   font-size: 13px;
-  color: #4b5563;
+  color: #666666;
   width: 100%;
   box-sizing: border-box;
   overflow-wrap: anywhere;
-  text-align: left;
-}
-
-.likert-option__anchor--max {
-  text-align: right;
+  text-align: center;
 }
 
 .likert-option input:disabled {
@@ -125,7 +127,7 @@
 }
 
 .likert-option input:disabled ~ .likert-option__radio,
-.likert-option input:disabled ~ .likert-option__value {
+.likert-option input:disabled ~ .likert-option__labels {
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -144,4 +146,54 @@
   .likert-question__title {
     font-size: 16px;
   }
+}
+
+/* Flat label groups: numeric anchors directly beneath their own horizontal response. */
+.likert-option__labels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+}
+.likert-scale--vertical .likert-option {
+  grid-template-columns: 14px minmax(0, 1fr);
+  grid-template-rows: auto;
+  column-gap: 10px;
+  align-items: center;
+  align-content: center;
+  justify-items: start;
+  padding: 6px 1px;
+  background: #FFFFFF;
+}
+.likert-scale--vertical .likert-option__labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+  justify-content: flex-start;
+}
+.likert-scale--vertical .likert-option__value,
+.likert-scale--vertical .likert-option__anchor {
+  width: auto;
+  max-width: 100%;
+  text-align: left;
+  min-width: 0;
+}
+.likert-scale--vertical .likert-option__radio {
+  width: 14px;
+  height: 14px;
+  justify-self: center;
+}
+.likert-scale--vertical .likert-option:has(input:checked) {
+  background: #EBF2F4;
+}
+@media (forced-colors: active) {
+  .likert-scale--vertical .likert-option:has(input:checked) { background: Canvas; }
+  .likert-option__radio { border-color: ButtonText; }
+  .likert-option input:checked + .likert-option__radio {
+    border-color: Highlight; background: radial-gradient(circle, Highlight 0 42%, Canvas 45%); forced-color-adjust: none;
+  }
+  .likert-option input:focus-visible + .likert-option__radio { outline-color: Highlight; }
 }

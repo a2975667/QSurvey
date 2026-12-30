@@ -201,3 +201,31 @@
     width: 100%;
   }
 }
+
+/* Keep non-Likert item cards unchanged. A Likert-only group requires no extra surface. */
+.question-group:has(.question-item--likert):not(:has(.question-item:not(.question-item--likert))) {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.question-group:has(.question-item--likert):not(:has(.question-item:not(.question-item--likert))) .group-questions {
+  gap: 26px;
+}
+
+/* Follow UI Design System V3 and keep navigation behavior unchanged. */
+.multi-question-survey-container:has(.question-item--likert):not(:has(.question-item:not(.question-item--likert))) .group-title {
+  color: #20222A;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.multi-question-survey-container:has(.question-item--likert):not(:has(.question-item:not(.question-item--likert))) .group-description {
+  color: #666666;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.multi-question-survey-container:has(.question-item--likert):not(:has(.question-item:not(.question-item--likert))) .group-header {border-bottom-color:#DDDDDD}
+.multi-question-survey-container:has(.question-item--likert):not(:has(.question-item:not(.question-item--likert))) .survey-submit-button {background:#5D6884;color:#FFFFFF}
+.multi-question-survey-container:has(.question-item--likert):not(:has(.question-item:not(.question-item--likert))) .survey-submit-button:disabled {background:#F4F4F5;color:#666666}
+.multi-question-survey-container:has(.question-item--likert):not(:has(.question-item:not(.question-item--likert))) .survey-secondary-button {color:#20222A;border-color:#DDDDDD}

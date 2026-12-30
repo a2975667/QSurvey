@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 export type LikertOrientationPreference = 'auto' | 'horizontal' | 'vertical';
 export type LikertOrientation = Exclude<LikertOrientationPreference, 'auto'>;
 
@@ -6,8 +8,8 @@ export const LIKERT_LAYOUT = {
   gap: 4,
   cellPadding: 2,
   minimumTarget: 44,
-  labelFont: '15px Arial, sans-serif',
-  anchorFont: '13px Arial, sans-serif',
+  labelFont: '15px "Nunito Sans", sans-serif',
+  anchorFont: '13px "Nunito Sans", sans-serif',
 } as const;
 
 export interface LikertOrientationResult {
@@ -119,3 +121,89 @@ export const resolveMeasuredLikertOrientation = (
     measureLikertText,
     availableScaleWidth,
   );
+
+
+export type LikertFontReadiness = 'pending' | 'loaded' | 'unavailable';
+
+const canLoadLikertFont = () =>
+  typeof document !== 'undefined' && typeof document.fonts?.load === 'function';
+
+// Explicitly load the same font used by the displayed labels. FontFaceSet.check
+// alone may report success for an undefined family (fallback text is ready).
+const loadLikertFont = async (fonts: FontFaceSet, text: string): Promise<LikertFontReadiness> => {
+  const load = () => fonts.load(LIKERT_LAYOUT.labelFont, text);
+  try {
+    let faces = await load();
+    // The existing stylesheet may still be registering its font faces.
+    if (faces.length === 0 && document.readyState !== 'complete') {
+      await new Promise<void>((resolve) => window.addEventListener('load', () => resolve(), { once: true }));
+      faces = await load();
+    }
+    return faces.length > 0 && faces.every((face) => face.status === 'loaded')
+      ? 'loaded'
+      : 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+};
+
+// Editor and preview share the same decision for an identical face/label set.
+// Retain the settled result for this document, including verified unavailability.
+const fontRequests = new WeakMap<FontFaceSet, Map<string, Promise<LikertFontReadiness>>>();
+const requestLikertFont = (text: string): Promise<LikertFontReadiness> => {
+  const fonts = document.fonts;
+  let requests = fontRequests.get(fonts);
+  if (!requests) {
+    requests = new Map();
+    fontRequests.set(fonts, requests);
+  }
+  let request = requests.get(text);
+  if (!request) {
+    request = loadLikertFont(fonts, text);
+    requests.set(text, request);
+  }
+  return request;
+};
+
+export const useLikertFontReadiness = (
+  scale: string[] | undefined,
+  minLabel?: string,
+  maxLabel?: string,
+  enabled = true,
+): LikertFontReadiness => {
+  // Include a Latin sentinel so unavailable families return no faces rather
+  // than treating unsupported glyphs as evidence that Nunito is loaded.
+  const text = ['A', ...(Array.isArray(scale) ? scale : []), minLabel, maxLabel]
+    .filter(Boolean).join(' ');
+  const [resolved, setResolved] = useState<{ text: string; status: LikertFontReadiness }>();
+  const supported = canLoadLikertFont();
+  useEffect(() => {
+    if (!enabled || !supported) return;
+    let active = true;
+    requestLikertFont(text).then((status) => {
+      if (active) setResolved({ text, status });
+    });
+    return () => { active = false; };
+  }, [enabled, supported, text]);
+  if (!enabled || !supported) return 'unavailable';
+  return resolved?.text === text ? resolved.status : 'pending';
+};
+
+export const resolveReadyLikertOrientation = (
+  scale: string[],
+  minLabel: string | undefined,
+  maxLabel: string | undefined,
+  preference: LikertOrientationPreference,
+  fontReadiness: LikertFontReadiness,
+): LikertOrientationResult => {
+  if (fontReadiness === 'loaded') {
+    return resolveMeasuredLikertOrientation(scale, minLabel, maxLabel, preference);
+  }
+  return {
+    orientation: 'vertical',
+    fitsHorizontal: false,
+    reason: fontReadiness === 'pending'
+      ? 'Waiting for the response font.'
+      : 'The response font is unavailable; use Vertical to keep every label readable.',
+  };
+};

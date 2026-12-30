@@ -3,9 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { API_PREFIX } from '../../config';
 import {
-  LIKERT_LAYOUT,
   LikertOrientationPreference,
-  resolveMeasuredLikertOrientation,
+  resolveReadyLikertOrientation,
+  useLikertFontReadiness,
 } from '../../components/LikertQuestion/orientation';
 import LikertQuestionPreview from '../../components/LikertQuestion';
 import {
@@ -308,6 +308,10 @@ const SurveyEdit: React.FC = () => {
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   const [savingQuestion, setSavingQuestion] = useState(false);
   const [likertPreviewWidth, setLikertPreviewWidth] = useState(320);
+  const likertDraft = questionType === 'likert' ? questionFormData as LikertQuestion : undefined;
+  const likertFontReadiness = useLikertFontReadiness(
+    likertDraft?.scale, likertDraft?.minLabel, likertDraft?.maxLabel, !!likertDraft && showQuestionForm,
+  );
 
   const selectionOptionCount =
     questionType === 'selection' && Array.isArray((questionFormData as any)?.options)
@@ -2893,12 +2897,12 @@ const SurveyEdit: React.FC = () => {
                   <>
                     {(() => {
                       const likertQuestion = questionFormData as LikertQuestion;
-                      const result = resolveMeasuredLikertOrientation(
+                      const result = resolveReadyLikertOrientation(
                         likertQuestion.scale,
                         likertQuestion.minLabel,
                         likertQuestion.maxLabel,
                         likertQuestion.orientationPreference || 'auto',
-                        LIKERT_LAYOUT.smallestScaleBox,
+                        likertFontReadiness,
                       );
                       return (
                         <div className="likert-settings-section">
@@ -2916,11 +2920,11 @@ const SurveyEdit: React.FC = () => {
                               <option value="vertical">Vertical</option>
                             </select>
                             <p role="status" aria-live="polite">
-                              {likertQuestion.orientationPreference === 'horizontal' &&
+                              {likertFontReadiness === 'pending' ? 'Loading response font…' : likertQuestion.orientationPreference === 'horizontal' &&
                               !result.fitsHorizontal
                                 ? 'Horizontal requested; the respondent view falls back to Vertical because the canonical layout does not fit.'
                                 : `${result.orientation === 'horizontal' ? 'Horizontal' : 'Vertical'} at 320 CSS px.`}
-                              {result.reason ? ` ${result.reason}` : ''}
+                              {likertFontReadiness !== 'pending' && result.reason ? ` ${result.reason}` : ''}
                             </p>
                             <label htmlFor="likert-preview-width">Preview size:</label>
                             <select

@@ -44,9 +44,10 @@ const orientationJavascript = ts.transpileModule(
 ).outputText;
 const mountReactLikert = `
   const orientationModule = { exports: {} };
-  new Function('module', 'exports', ${JSON.stringify(orientationJavascript)})(
+  new Function('module', 'exports', 'require', ${JSON.stringify(orientationJavascript)})(
     orientationModule,
     orientationModule.exports,
+    (name) => name === 'react' ? window.React : {},
   );
   const componentModule = { exports: {} };
   new Function('module', 'exports', 'require', ${JSON.stringify(componentJavascript)})(
@@ -61,6 +62,7 @@ const mountReactLikert = `
   window.mountLikert = (question) =>
     window.ReactDOM.render(
       window.React.createElement(componentModule.exports.default, {
+        key: question._id,
         question,
         onAnswer: () => {},
       }),
@@ -93,7 +95,7 @@ const fivePointQuestion = {
   required: true,
 };
 
-const prepareRenderer = async (page: import('@playwright/test').Page) => {
+const prepareRenderer = async (page: import('@playwright/test').Page, mount = true) => {
   await page.setContent(surveyShell);
   await page.addStyleTag({ content: surveyStyles });
   await page.addStyleTag({ content: likertStyles });
@@ -104,7 +106,14 @@ const prepareRenderer = async (page: import('@playwright/test').Page) => {
     path: join(process.cwd(), 'node_modules/react-dom/umd/react-dom.development.js'),
   });
   await page.addScriptTag({ content: mountReactLikert });
-  await page.evaluate((question) => window.mountLikert(question), fivePointQuestion);
+  if (mount) {
+    // Geometry tests are independent of the network font provider.
+    await page.evaluate(() => {
+      Object.defineProperty(document.fonts, 'load', { configurable: true, value: async () => [{ status: 'loaded' }] });
+    });
+    await page.evaluate((question) => window.mountLikert(question), fivePointQuestion);
+    await expect(page.locator('.likert-scale')).toBeVisible();
+  }
 };
 
 const radioGeometry = async (page: import('@playwright/test').Page) =>
@@ -230,4 +239,111 @@ test('actual React renderer keeps canonical Auto stable and resets vertical trac
   await page.evaluate((question) => window.mountLikert(question), revised);
   await expect(page.locator('.likert-scale')).toHaveAttribute('data-orientation', 'vertical');
   expect(await page.locator('[style*="likert-option-height"]').count()).toBe(0);
+});
+
+
+test('finalist vertical choices use compact indicators and select only the active row', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareRenderer(page);
+  await page.evaluate((question) => window.mountLikert(question), {
+    ...fivePointQuestion,
+    scale: ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'],
+    orientationPreference: 'vertical',
+  });
+  const options = page.locator('.likert-option');
+  await expect(page.locator('.likert-scale')).toHaveAttribute('data-orientation', 'vertical');
+  expect(await options.count()).toBe(5);
+  for (const option of await options.all()) {
+    await expect(option).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    const box = await option.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await expect(option.locator('.likert-option__radio')).toHaveCSS('width', '14px');
+    await expect(option.locator('.likert-option__radio')).toHaveCSS('height', '14px');
+  }
+  await options.nth(1).click();
+  await expect(options.nth(1)).toHaveCSS('background-color', 'rgb(235, 242, 244)');
+  await expect(options.first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await options.nth(2).click();
+  await expect(options.nth(1)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(options.nth(2)).toHaveCSS('background-color', 'rgb(235, 242, 244)');
+  expectEqualCenterGaps((await radioGeometry(page)).map(({ centerY }) => centerY));
+});
+
+
+test('Auto waits for the measurement font and settles identically on cold and warm renders', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await prepareRenderer(page, false);
+  const question = {
+    ...fivePointQuestion,
+    scale: ['A', 'B', 'No idea', 'D'],
+    minLabel: undefined,
+    maxLabel: undefined,
+    orientationPreference: 'auto',
+  };
+  const localFont = process.env.QSURVEY_TEST_NUNITO_FONT;
+  let release = () => Promise.resolve();
+  if (localFont) {
+    // Optional existing local canonical font fixture: real font request held
+    // until the test confirms no fallback-measured choices were presented.
+    let allowFont!: () => void;
+    const allowed = new Promise<void>((resolve) => { allowFont = resolve; });
+    await page.route('https://font.fixture.invalid/nunito.woff2', async (route) => {
+      await allowed;
+      await route.fulfill({ body: readFileSync(localFont), contentType: 'font/woff2', headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await page.addStyleTag({ content: '@font-face {font-family:"Nunito Sans";font-style:normal;font-weight:400 700;src:url(https://font.fixture.invalid/nunito.woff2) format("woff2");font-display:swap}' });
+    release = async () => allowFont();
+  } else {
+    // No external network or new binary is required for ordinary tests.
+    // Reproduce the independently measured boundary with a controlled font promise.
+    await page.evaluate(() => {
+      let fontReady = false;
+      let resolveFont!: () => void;
+      const ready = new Promise<void>((resolve) => { resolveFont = resolve; });
+      (window as any).releaseTestFont = () => { fontReady = true; resolveFont(); };
+      Object.defineProperty(document.fonts, 'load', { configurable: true, value: async () => {
+        await ready; return [{ status: 'loaded' }];
+      }});
+      const original = CanvasRenderingContext2D.prototype.measureText;
+      CanvasRenderingContext2D.prototype.measureText = function (text) {
+        if (text === 'No idea') return { width: fontReady ? 51 : 51.7017 } as TextMetrics;
+        return original.call(this, text);
+      };
+    });
+    release = async () => page.evaluate(() => (window as any).releaseTestFont());
+  }
+  await page.evaluate((q) => window.mountLikert(q), question);
+  await expect(page.getByText('Loading response options…')).toBeVisible();
+  await expect(page.getByRole('radiogroup')).toHaveCount(0);
+  await release();
+  await expect(page.locator('.likert-scale')).toHaveAttribute('data-orientation', 'horizontal');
+  await expect(page.locator('.likert-scale')).toHaveAttribute('data-canonical-orientation', 'horizontal');
+  await page.evaluate((q) => window.mountLikert(q), { ...question, _id: 'warm-font' });
+  await expect(page.locator('.likert-scale')).toHaveAttribute('data-orientation', 'horizontal');
+  await expect(page.getByRole('radio', { name: 'No idea' })).not.toBeChecked();
+  await page.evaluate(() => {
+    Object.defineProperty(document.fonts, 'load', {configurable: true, value: async () => []});
+  });
+  await page.evaluate((q) => window.mountLikert(q), { ...question, _id: 'missing-font', scale: ['A', 'B', 'No idea', 'Never'] });
+  await expect(page.locator('.likert-scale')).toHaveAttribute('data-orientation', 'vertical');
+  await expect(page.getByText('Loading response options…')).toHaveCount(0);
+});
+
+
+test('a rejected font request settles to a readable vertical scale', async ({ page }) => {
+  await prepareRenderer(page, false);
+  await page.route('https://font.fixture.invalid/missing.woff2', (route) => route.abort('failed'));
+  await page.addStyleTag({ content: '@font-face {font-family:"Nunito Sans";font-weight:400;src:url(https://font.fixture.invalid/missing.woff2) format("woff2")}' });
+  await page.evaluate((q) => window.mountLikert(q), {
+    ...fivePointQuestion,
+    scale: ['A', 'B', 'No idea', 'D'],
+    minLabel: undefined,
+    maxLabel: undefined,
+    orientationPreference: 'auto',
+  });
+  await expect(page.locator('.likert-scale')).toHaveAttribute('data-orientation', 'vertical');
+  await expect(page.getByRole('radio')).toHaveCount(4);
+  await expect(page.getByText('Loading response options…')).toHaveCount(0);
+  expectEqualCenterGaps((await radioGeometry(page)).map(({ centerY }) => centerY));
 });

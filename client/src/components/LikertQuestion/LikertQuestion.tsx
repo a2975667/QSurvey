@@ -1,5 +1,4 @@
 import React, {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -9,8 +8,8 @@ import './likertQuestion.css';
 import {
   LikertOrientation,
   LikertOrientationPreference,
-  LIKERT_LAYOUT,
-  resolveMeasuredLikertOrientation,
+  resolveReadyLikertOrientation,
+  useLikertFontReadiness,
 } from './orientation';
 
 interface LikertQuestionProps {
@@ -38,23 +37,8 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
   const [selection, setSelection] = useState<string>(initialSelection);
   const scaleRef = useRef<HTMLDivElement>(null);
   const preference = question.orientationPreference || 'auto';
-  const resolveLayout = useCallback(
-    (width: number) =>
-      resolveMeasuredLikertOrientation(
-        question.scale,
-        question.minLabel,
-        question.maxLabel,
-        preference,
-        width,
-      ),
-    [
-      question.scale,
-      question.minLabel,
-      question.maxLabel,
-      preference,
-    ],
-  );
-  const layout = resolveLayout(LIKERT_LAYOUT.smallestScaleBox);
+  const fontReadiness = useLikertFontReadiness(question.scale, question.minLabel, question.maxLabel);
+  const layout = resolveReadyLikertOrientation(question.scale, question.minLabel, question.maxLabel, preference, fontReadiness);
   const [actualOrientation, setActualOrientation] = useState<LikertOrientation>(
     layout.orientation,
   );
@@ -64,6 +48,7 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
     question.minLabel,
     question.maxLabel,
     preference,
+    fontReadiness,
   ]);
   const previousOrientationKey = useRef('');
   
@@ -137,7 +122,10 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
         )}
       </div>
 
-      <div className="likert-question__body">
+      <div className="likert-question__body" aria-busy={fontReadiness === 'pending' || undefined}>
+        {fontReadiness === 'pending' ? (
+          <p role="status" className="likert-question__description">Loading response options…</p>
+        ) : (
         <div
           ref={scaleRef}
           className={`likert-scale likert-scale--${actualOrientation}`}
@@ -156,6 +144,8 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
         >
           {(Array.isArray(question.scale) ? question.scale : []).map((value, index) => {
             const isSelected = selection !== '' && selection === value;
+            const minAnchor = index === 0 && question.minLabel !== value ? question.minLabel : undefined;
+            const maxAnchor = index === question.scale.length - 1 && question.maxLabel !== value && question.maxLabel !== minAnchor ? question.maxLabel : undefined;
             return (
               <label 
                 key={`${value}-${index}`}
@@ -167,10 +157,8 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
                   value={value}
                   aria-label={[
                     value,
-                    index === 0 ? question.minLabel : undefined,
-                    index === question.scale.length - 1
-                      ? question.maxLabel
-                      : undefined,
+                    minAnchor,
+                    maxAnchor,
                   ]
                     .filter(Boolean)
                     .join(' ') || `Blank response option ${index + 1}`}
@@ -179,21 +167,20 @@ const LikertQuestion: React.FC<LikertQuestionProps> = ({
                   disabled={disabled}
                 />
                 <span className="likert-option__radio" aria-hidden="true" />
-                <span className="likert-option__value">{value}</span>
-                {index === 0 && question.minLabel && (
-                  <span className="likert-option__anchor likert-option__anchor--min">
-                    {question.minLabel}
-                  </span>
-                )}
-                {index === question.scale.length - 1 && question.maxLabel && (
-                  <span className="likert-option__anchor likert-option__anchor--max">
-                    {question.maxLabel}
-                  </span>
-                )}
+                <span className="likert-option__labels">
+                  <span className="likert-option__value">{value}</span>
+                  {minAnchor && (
+                    <span className="likert-option__anchor">{minAnchor}</span>
+                  )}
+                  {maxAnchor && (
+                    <span className="likert-option__anchor">{maxAnchor}</span>
+                  )}
+                </span>
               </label>
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );
