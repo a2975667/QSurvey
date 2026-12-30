@@ -51,6 +51,7 @@ Recent Changes (session highlights)
 - Added/cleaned metrics: options count, credits per person, max votes floor(sqrt), avg votes per person; removed status/grand total from overview.
 - Tightened filtering guard on mismatched payload questionId.
 - Standardized toolbar toggles and panel spacing across Results/Breakdown.
+- Truncate overflowing Y-axis option labels in `OptionTotalsBarChart` (Results panel) with `…` (CJK-aware width estimation). Full label preserved as `<title>` for hover tooltip.
 - For approval totals, bar-chart axis now starts at `0` (non-negative mode) while QV keeps symmetric signed axis behavior.
 
 Breakdown Ordering (new)
