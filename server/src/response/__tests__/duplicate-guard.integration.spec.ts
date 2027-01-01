@@ -283,6 +283,28 @@ describe('Anonymous response ownership and retryable writes', () => {
     expect(f.children.rows.size).toBe(0);
   });
 
+  it('removes an answer whose first edit lands while it is being unlinked', async () => {
+    const f = fixture();
+    const { context, questionResponse } = await f.start();
+    const target = { ...context, questionResponseId: questionResponse._id };
+    const stored = f.children.rows.get(questionResponse._id);
+    // The first edit rewrites this ID and records the missing owner.
+    stored.questionId = { $oid: f.first };
+    delete stored.surveyResponseId;
+    const unlink = f.parents.model.findOneAndUpdate.getMockImplementation();
+    f.parents.model.findOneAndUpdate.mockImplementationOnce((...args) => ({
+      exec: async () => {
+        await f.controller.updateResponse({ ...f.input(), ...target });
+        return unlink(...args).exec();
+      },
+    }));
+    await f.controller.deleteResponse({ ...target, questionId: f.first });
+    expect(f.children.rows.size).toBe(0);
+    expect(
+      f.parents.rows.get(context.surveyResponseId).questionResponses,
+    ).toEqual([]);
+  });
+
   it('can start an answer list on a legacy response with a missing array', async () => {
     const f = fixture();
     const a = await f.start(f.block);

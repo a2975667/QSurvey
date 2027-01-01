@@ -436,14 +436,6 @@ export class UserResponseService {
     return owned;
   }
 
-  private answerFilter(answer: QuestionResponseDocument) {
-    return {
-      _id: answer._id,
-      questionId: { $eq: answer.questionId },
-      surveyResponseId: answer.surveyResponseId ?? null,
-    };
-  }
-
   private parentFilter(parent: SurveyResponseDocument) {
     return {
       _id: parent._id,
@@ -616,7 +608,7 @@ export class UserResponseService {
   ) {
     const updated = await this.questionResponseModel
       .findOneAndUpdate(
-        this.answerFilter(answer),
+        { _id: answer._id },
         {
           $set: {
             surveyResponseId: parent._id,
@@ -733,14 +725,14 @@ export class UserResponseService {
       throw new ConflictException('Response changed while removing the answer');
     try {
       const removed = await this.questionResponseModel
-        .deleteOne(this.answerFilter(answer))
+        .deleteOne({ _id: answer._id })
         .exec();
       if (!removed.deletedCount)
         throw new ConflictException('Answer changed while removing it');
     } catch (error) {
       // Only restore the previous list if the original child still exists and
       // nobody has edited the parent since it was unlinked.
-      if (await this.questionResponseModel.exists(this.answerFilter(answer))) {
+      if (await this.questionResponseModel.exists({ _id: answer._id })) {
         await this.surveyResponseModel
           .updateOne(this.parentFilter(updated), {
             $set: { questionResponses: parent.questionResponses },
@@ -764,7 +756,7 @@ export class UserResponseService {
       const questionId = parseQuestionId(answer.questionId);
       const child = await this.questionResponseModel
         .findOneAndUpdate(
-          this.answerFilter(answer),
+          { _id: answer._id },
           {
             $unset: { expireCountdown: '' },
             $set: {
